@@ -3,6 +3,9 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import {API_BASE} from './lib/constants';
 
 const config: NextConfig = {
+  // 与 trade 保持一致，避免开发模式额外重跑 Effect。
+  reactStrictMode: false,
+
   // 与 trade 项目相同，浏览器走同源路径，Next.js 将原路径转交后台。
   // 外部 rewrite 负责转发请求、响应及 Set-Cookie，API 业务逻辑仍在 FastAPI。
   async rewrites() {

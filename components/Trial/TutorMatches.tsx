@@ -1,8 +1,9 @@
 import {useState} from 'react';
 import {trialStyles} from './trialStyles';
 import {Check} from 'lucide-react';
-import {tutorSpecialties, type TrialCopy} from './trialUtils';
+import type {TrialCopy} from './trialUtils';
 import type {Tutor} from '@/types/trial';
+import {tutorSpecialties} from '@/components/Tutor/tutorSpecialties';
 import TutorAvatar from './TutorAvatar';
 
 // 保留原版老师卡和选中态，后台 UUID 用于连接选老师与后续排期。
@@ -25,7 +26,7 @@ export default function TutorMatches({tutors, selected, onSelect, copy, matchesG
       max-[650.01px]:[&_small]:text-[11px]`} key={tutor.id}
       aria-pressed={tutor.id === selected} onClick={() => onSelect(tutor.id)}>
       <TutorAvatar tutor={tutor}/>
-      <strong>{tutor.name}</strong><span>{tutorSpecialties(tutor, copy)}</span>
+      <strong>{tutor.name}</strong><span>{tutorSpecialties(tutor, copy.goals)}</span>
       <small className="line-clamp-2">{matchesGoal(tutor) ? copy.reason : tutor.bio ?? copy.more}</small>
       {tutor.id === selected && <Check className="absolute [top:14px] [right:14px] text-[color:var(--green)]" size={16} aria-label={copy.selected}/>}
     </button>)}

@@ -98,7 +98,6 @@
 .teacher-heading h2:lang(zh-CN) em { margin-inline-start: -.18em; }
 .teacher-heading .sub { margin: 14px auto 3px; color: #d0e1d9; font-size: clamp(13px, 1.35vw, 22px); }
 
-.teacher-note { margin: 0 auto clamp(14px, 1.7vw, 28px); color: #b4cec1; font-size: 12px; }
 
 /* 六卡版收窄主卡，右侧三个卡位间距递减，保留中央清晰的视觉重心。 */
 .teacher-layout { position: relative; }
@@ -176,17 +175,6 @@
   background: linear-gradient(135deg, #2db78c, #287162 68%);
 }
 .teacher-track-icon svg { width: 54%; height: 54%; }
-.teacher-badge {
-  position: absolute;
-  inset: 5% auto auto 6%;
-  padding: .35em .77em;
-  border-radius: 999px;
-  background: #24784bcc;
-  color: #dcffdf;
-  font-size: clamp(11px, 1.08cqw, 16px);
-  font-weight: 700;
-}
-
 .round-button {
   display: grid;
   place-items: center;
@@ -270,7 +258,6 @@
   .teacher-section .teacher-card[data-offset="3"] { opacity: 0; }
   .teacher-section .teacher-caption { gap: 6px; }
   .teacher-section .teacher-caption h3 { font-size: clamp(14px, 5cqw, 27px); }
-  .teacher-badge { font-size: 10px; }
   .teacher-prev, .teacher-next { background: #174e3deb; }
   .teacher-playback { top: 44%; }
   .teacher-practice { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 24px; margin: 6px auto 18px; }

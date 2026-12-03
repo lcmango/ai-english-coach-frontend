@@ -1,12 +1,4 @@
 {
   "brand": "Popcorn",
-  "language": "English",
-  "tracks": [
-    "旅行英语",
-    "职场表达",
-    "情景口语",
-    "发音练习",
-    "面试英语",
-    "听力理解"
-  ]
+  "language": "English"
 }

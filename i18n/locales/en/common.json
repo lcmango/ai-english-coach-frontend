@@ -1,12 +1,4 @@
 {
   "brand": "Popcorn",
-  "language": "中文",
-  "tracks": [
-    "Travel English",
-    "Workplace English",
-    "Everyday speaking",
-    "Pronunciation",
-    "Interview English",
-    "Listening"
-  ]
+  "language": "中文"
 }

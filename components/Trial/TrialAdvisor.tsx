@@ -3,9 +3,10 @@
 import {trialStyles} from './trialStyles';
 import {Fragment, useEffect, useRef, useState} from 'react';
 import {ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
-import {emptyNeeds, parseNeeds, specialtyGoal, tutorSpecialties, type TrialCopy} from './trialUtils';
+import {emptyNeeds, parseNeeds, type TrialCopy} from './trialUtils';
 import {useTutors} from '@/stores/trialStore';
 import type {TrialBooking, TrialDraft, Tutor} from '@/types/trial';
+import {specialtyGoal, tutorSpecialties} from '@/components/Tutor/tutorSpecialties';
 import type {AccountMessages} from '@/i18n/messages';
 import AdvisorComposer from './AdvisorComposer';
 import BookingReceipt from './BookingReceipt';
@@ -74,7 +75,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     section.current?.scrollIntoView({block: 'start'});
   }
   function compare(text: string) {
-    append(text, [copy.compareIntro, ...tutors.map(tutor => [tutor.name, tutorSpecialties(tutor, copy), tutor.bio].filter(Boolean).join(' · '))].join('\n'));
+    append(text, [copy.compareIntro, ...tutors.map(tutor => [tutor.name, tutorSpecialties(tutor, copy.goals), tutor.bio].filter(Boolean).join(' · '))].join('\n'));
   }
 
   // 聊天仅解析学习需求和原有快捷指令。推荐和预约均使用已发布的真实老师。
@@ -88,7 +89,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
       append(text); openSchedule(choice); return;
     }
     if (ready && choice && (mentioned || /为什么|为何|适合|why|recommend/i.test(text))) {
-      append(text, [choice.name, tutorSpecialties(choice, copy), choice.bio].filter(Boolean).join('\n'));
+      append(text, [choice.name, tutorSpecialties(choice, copy.goals), choice.bio].filter(Boolean).join('\n'));
       return;
     }
     const update = parseNeeds(text);

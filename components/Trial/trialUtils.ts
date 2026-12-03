@@ -1,5 +1,5 @@
 import type {TrialMessages} from '@/i18n/messages';
-import type {TrialDraft, TrialSlot, Tutor} from '@/types/trial';
+import type {TrialDraft, TrialSlot} from '@/types/trial';
 
 export type TrialCopy = TrialMessages;
 
@@ -27,21 +27,6 @@ export function parseNeeds(text: string): Partial<TrialDraft> {
   if (level >= 0) update.level = level;
   if (goal !== undefined) update.goal = goal;
   return update;
-}
-
-// 标签编码按后台公开字段读取，未知编码保留原值，避免新标签阻碍预约。
-const specialtyGoals: Record<string, number> = {
-  conversation: 0, speaking: 0, pronunciation: 1, listening: 2,
-  business: 3, travel: 4, interview: 5,
-};
-
-export function specialtyGoal(code: string): number | undefined {
-  return Object.hasOwn(specialtyGoals, code) ? specialtyGoals[code] : undefined;
-}
-
-// 老师卡片和顾问回复使用同一份方向翻译。
-export function tutorSpecialties(tutor: Tutor, copy: TrialCopy): string {
-  return tutor.specialties.map(code => copy.goals[specialtyGoal(code) ?? -1] ?? code).join(' · ');
 }
 
 // 统一用后台给出的结束时间显示区间。日期和时钟按学员设备时区格式化。

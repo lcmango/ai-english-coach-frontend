@@ -2,11 +2,12 @@ import {brandStyles} from '@/components/ui/brandStyles';
 import {homeStyles} from './homeStyles';
 import Link from 'next/link';
 import {getMessages} from 'next-intl/server';
-import {ArrowDown, ArrowRight, ArrowUpRight, AudioLines, BookOpen, Sparkles, Target} from 'lucide-react';
+import {ArrowDown, ArrowRight, AudioLines, BookOpen, Sparkles, Target} from 'lucide-react';
 import HeroBackdrop from './HeroBackdrop';
 import LessonDeck from './LessonDeck';
 import LessonDemo from './LessonDemo';
-import TeacherCards from './TeacherCards';
+import TeacherPreview from './TeacherPreview';
+import {HomeTutors} from './HomeTutors';
 import TeacherCarousel from './TeacherCarousel';
 import type {AppMessages} from '@/i18n/messages';
 import {siteUrl} from '@/config/site';
@@ -23,7 +24,7 @@ export default async function HomePage({locale}: {locale: string}) {
     inLanguage: locale === 'zh' ? 'zh-CN' : 'en'
   };
 
-  return <>
+  return <HomeTutors>
     <header className={homeStyles.shell + " " + "min-h-[74px] flex items-center gap-[clamp(32px,_6vw,_96px)] max-[720.01px]:min-h-[64px] max-[720.01px]:gap-4 max-[365.01px]:gap-[10px] max-[620.01px]:[&:has(.home-actions)]:grid max-[620.01px]:[&:has(.home-actions)]:[grid-template-columns:1fr_auto] max-[620.01px]:[&:has(.home-actions)]:gap-[8px_10px] max-[620.01px]:[&:has(.home-actions)]:py-3 max-[620.01px]:[&_.nav-links]:col-span-full max-[620.01px]:[&_.nav-links]:row-start-2 max-[620.01px]:[&_.nav-links]:gap-5"}>
       <Link href={'/' + locale} className={brandStyles.brand}>
         <span className={brandStyles.brandMark}><BookOpen size={22} strokeWidth={2} aria-hidden="true"/></span>
@@ -72,13 +73,7 @@ export default async function HomePage({locale}: {locale: string}) {
                 return <li key={benefit}><Icon size={26} strokeWidth={1.7} aria-hidden="true"/><span>{benefit}</span></li>;
               })}
             </ul>
-            <a className={`[background-color:#143b2e80] rounded-[22px] relative min-w-0 block [padding:15px_26px_8px]
-              [transition:background-color_.2s] hover:[background-color:#245542aa] max-[720.01px]:px-[17px]`} href="#teachers">
-              <span className={`absolute [z-index:3] [right:18px] [top:-16px] flex items-center gap-[7px] [padding:7px_15px]
-                rounded-full bg-[#104233] text-[#e4fff2] text-[13px] font-[650]`}>{t.teachers}<ArrowUpRight size={16} aria-hidden="true"/></span>
-              <TeacherCards tracks={common.tracks} active={2} placeholder={t.teacherPlaceholder} decorative/>
-              <span className="block text-center text-[10px] text-[#c5e9da]">{t.teacherPlaceholder}</span>
-            </a>
+            <TeacherPreview label={t.teachers} specialties={trial.goals}/>
           </div>
           <span className="block w-fit [margin:12px_0_3px_auto] text-[#a8cabb] text-[10px]">{t.background}</span>
         </div>
@@ -87,11 +82,7 @@ export default async function HomePage({locale}: {locale: string}) {
         <LessonDemo copy={{demo: t.demo, demoText: t.demoText, options: t.options, lessons: t.lessons, exercises: t.exercises, generate: t.generate, generating: t.generating, preview: t.preview}}/>
       </div>
       {/* 师资舞台独立铺满视口宽度，内部标题和轮播与首页内容对齐。 */}
-      <TeacherCarousel copy={{
-        teacherTitle: t.teacherTitle, teacherTitleAccent: t.teacherTitleAccent, teacherTagline: t.teacherTagline, teacherNote: t.teacherNote,
-        tracks: common.tracks, teacherPlaceholder: t.teacherPlaceholder, teacherPositions: t.teacherPositions, teacherPractice: t.teacherPractice,
-        previous: t.previous, next: t.next, pause: t.pause, play: t.play
-      }}/>
+      <TeacherCarousel copy={t} specialties={trial.goals}/>
     </main>
     <footer className={homeStyles.shell + " " + "flex justify-between items-center gap-3 py-[21px] text-brand-muted text-[13px] [&_a]:inline-flex [&_a]:items-center [&_a]:gap-[5px] [&_span]:tracking-[.18em]"}>
       <span>Popcorn</span>
@@ -101,5 +92,5 @@ export default async function HomePage({locale}: {locale: string}) {
       </nav>
     </footer>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema).replace(/</g, '\\u003c')}}/>
-  </>;
+  </HomeTutors>;
 }
