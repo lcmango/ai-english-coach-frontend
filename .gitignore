@@ -3,3 +3,7 @@ node_modules/
 *.tsbuildinfo
 next-env.d.ts
 .env*
+
+# 本地依赖缓存和 macOS 元数据
+.pnpm-store/
+.DS_Store

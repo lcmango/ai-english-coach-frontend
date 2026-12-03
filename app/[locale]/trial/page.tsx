@@ -19,7 +19,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export default async function TrialPage({params}: Props) {
   const {locale} = await params;
   setRequestLocale(locale);
-  const {common, trial} = await getMessages() as AppMessages;
+  const {common, trial, account} = await getMessages() as AppMessages;
   const other = locale === 'zh' ? 'en' : 'zh';
   return <div className={`[--forest:#104533] [--green:#176846] [--line:#d3e4da] [--quiet:#527064] min-h-svh scheme-light
     text-[#13392d] [background:radial-gradient(ellipse_at_86%_2%,_#d6eddd,_transparent_42%),_#f1f5ef]
@@ -34,6 +34,7 @@ export default async function TrialPage({params}: Props) {
       <Link href={'/' + locale} className={styles.brand}><span className={styles.brandMark}><BookOpen size={22} aria-hidden="true"/></span>
         <span>{common.brand}</span></Link>
       <nav className="flex-wrap justify-end"><Link href={'/' + locale}><ArrowLeft size={15} aria-hidden="true"/>{trial.home}</Link>
+        <Link href={'/' + locale + '/account'}>{account.entry}</Link>
         <Link className="[padding:5px_12px] bg-[#e8f0e7] rounded-full" lang={other} href={'/' + other + '/trial'}>{common.language}</Link></nav>
     </div></header>
     <main className={styles.trialWrap + " " + "py-[clamp(27px,_4vw,_62px)_58px] max-[650.01px]:pt-[26px]"}>

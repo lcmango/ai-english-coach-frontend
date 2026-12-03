@@ -33,7 +33,7 @@ const benefitIcons = [Sparkles, Target, AudioLines];
 export default async function Home({params}: Props) {
   const {locale} = await params;
   setRequestLocale(locale);
-  const {home: t, common, trial} = await getMessages() as AppMessages;
+  const {home: t, common, trial, account} = await getMessages() as AppMessages;
   const schema = {
     '@context': 'https://schema.org', '@type': 'WebPage', name: t.title,
     description: t.description, url: new URL('/' + locale, siteUrl).href,
@@ -51,6 +51,7 @@ export default async function Home({params}: Props) {
         max-[365.01px]:text-[11px]`}>
         <a href="#materials">{t.materials}</a>
         <a href="#teachers">{t.teachers}</a>
+        <Link href={'/' + locale + '/account'}>{account.entry}</Link>
       </nav>
       <div className="home-actions ml-auto flex items-center gap-[10px] max-[620.01px]:col-start-2 max-[620.01px]:row-start-1">
         <Link className={`[padding:8px_16px] rounded-full text-[#082d20] [background:var(--mint)] text-[14px] font-bold
