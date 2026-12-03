@@ -1,11 +1,37 @@
 import type {TrialMessages} from '@/i18n/messages';
-import type {TrialDraft, TrialSlot} from '@/types/trial';
+import type {TrialBooking, TrialDraft, TrialSlot} from '@/types/trial';
 
 export type TrialCopy = TrialMessages;
 
 // 月历按设备本地日期分组，提交时仍使用后台时段 UUID。
 export function dateKey(date: Date): string {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+// 按传入顺序分组，保留时间轴的正序或倒序；日历和列表都按设备时区分日。
+export function groupBookingsByDay(bookings: readonly TrialBooking[]) {
+  const groups = new Map<string, TrialBooking[]>();
+  for (const booking of bookings) {
+    const day = dateKey(new Date(booking.slot.starts_at));
+    const entries = groups.get(day);
+    if (entries) entries.push(booking);
+    else groups.set(day, [booking]);
+  }
+  return groups;
+}
+
+export function isUpcomingBooking(booking: TrialBooking, now: number) {
+  return booking.status === 'confirmed' && Date.parse(booking.slot.ends_at) > now;
+}
+
+// 两个月历共用周一开头的网格。用本地年月日构造日期，跨夏令时也不按固定毫秒数推进。
+export function calendarMonth(date: Date) {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const start = new Date(year, month, 1);
+  const offset = (start.getDay() + 6) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  return {start, offset, days: Array.from({length: count}, (_, i) => new Date(year, month, i + 1))};
 }
 
 export function formatSlotTime(slot: TrialSlot, locale: string): string {

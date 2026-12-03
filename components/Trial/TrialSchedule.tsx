@@ -3,7 +3,7 @@
 import {trialStyles} from './trialStyles';
 import {useMemo, useState} from 'react';
 import {CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3} from 'lucide-react';
-import {dateKey, formatSlotTime, type TrialCopy} from './trialUtils';
+import {calendarMonth, dateKey, formatSlotTime, type TrialCopy} from './trialUtils';
 import type {TrialSlot} from '@/types/trial';
 
 // 快捷时段和月历使用同一批后端时段，以设备本地日期展示，以 UUID 保存选择。
@@ -27,10 +27,7 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
   const [month, setMonth] = useState(() => start(slots[0]));
   const [expanded, setExpanded] = useState(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
-  // 月历周一开头，把周日的索引 0 换成最后一列的索引 6。
-  const firstOffset = (monthStart.getDay() + 6) % 7;
-  const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const {start: monthStart, offset: firstOffset, days: monthDays} = calendarMonth(month);
   const monthKey = dateKey(monthStart).slice(0, 7);
   const firstMonth = dateKey(start(slots[0])).slice(0, 7);
   const lastMonth = dateKey(start(slots[slots.length - 1])).slice(0, 7);
@@ -82,11 +79,10 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
           [&_button:disabled]:[opacity:.43]`}>
           {Array.from({length: 7}, (_, i) => <small key={'weekday' + i}>{new Date(2024, 0, i + 1).toLocaleDateString(locale, {weekday: 'narrow'})}</small>)}
           {Array.from({length: firstOffset}, (_, i) => <span key={'pad' + i}/>)}
-          {Array.from({length: dayCount}, (_, i) => {
-            const date = new Date(month.getFullYear(), month.getMonth(), i + 1);
+          {monthDays.map(date => {
             const key = dateKey(date);
             return <button key={key} disabled={disabled || !byDay.has(key)} aria-pressed={day === key} aria-label={dateLabel(date)}
-              onClick={() => {setDay(key); onSelect(null);}}>{i + 1}</button>;
+              onClick={() => {setDay(key); onSelect(null);}}>{date.getDate()}</button>;
           })}
         </div>
       </div>

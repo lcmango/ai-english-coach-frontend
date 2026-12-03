@@ -1,15 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
-import {CalendarDays, ExternalLink} from 'lucide-react';
-import {AlertDialog} from 'radix-ui';
+import {CalendarDays, LayoutList, X} from 'lucide-react';
+import {AlertDialog, Dialog} from 'radix-ui';
 import {Button} from '@/components/ui/button';
 import {ApiHttpError} from '@/services/api';
 import {trialService} from '@/services/trialService';
 import type {TrialBooking} from '@/types/trial';
-import TutorAvatar from './TutorAvatar';
-import {formatSlot, meetingLink, type TrialCopy} from './trialUtils';
+import BookingCalendar from './BookingCalendar';
+import BookingCard from './BookingCard';
+import BookingTimeline from './BookingTimeline';
+import {dateKey, formatSlot, groupBookingsByDay, isUpcomingBooking, type TrialCopy} from './trialUtils';
 
 type CancelError = 'cancelWindowClosed' | 'bookingMissing' | 'cancelBookingFailed';
 
@@ -18,6 +19,10 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   onCancelled: (booking: TrialBooking) => void; onRefresh: () => void; onBookNew?: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
+  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [month, setMonth] = useState<Date>();
+  const [calendarSelection, setCalendarSelection] = useState<{day: Date; bookingId?: string}>();
+  const calendarTrigger = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<TrialBooking | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<CancelError | null>(null);
@@ -31,6 +36,19 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  function changeView(next: 'list' | 'calendar') {
+    setView(next);
+    // 日期筛选只属于日历视图，回到列表时恢复全部预约，保留上次浏览的月份。
+    if (next === 'list') setCalendarSelection(undefined);
+  }
+
+  // 保存实际触发按钮，关闭通过 Portal 渲染的详情后把焦点还给月历。
+  function openCalendarDetails(day: Date, button: HTMLButtonElement, bookingId?: string) {
+    calendarTrigger.current = button;
+    setNotice('');
+    setCalendarSelection({day, bookingId});
+  }
 
   function select(booking: TrialBooking, button: HTMLButtonElement) {
     trigger.current = button;
@@ -68,74 +86,85 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     }
   }
 
-  if (bookings.length === 0) return <div className="grid justify-items-start gap-3 rounded-xl border border-dashed border-border p-4">
-    <p className="text-sm text-muted-foreground">{copy.bookingsEmpty}</p>
-    {onBookNew
-      ? <Button type="button" variant="outline" size="sm" onClick={onBookNew}>{copy.entry}</Button>
-      : <Button variant="outline" size="sm" asChild><Link href={'/' + locale + '/trial'}>{copy.entry}</Link></Button>}
-  </div>;
-
   const byStart = (a: TrialBooking, b: TrialBooking) => Date.parse(a.slot.starts_at) - Date.parse(b.slot.starts_at);
-  const isActive = (booking: TrialBooking) => booking.status === 'confirmed' && Date.parse(booking.slot.ends_at) > now;
+  const isActive = (booking: TrialBooking) => isUpcomingBooking(booking, now);
   const active = bookings.filter(isActive).sort(byStart);
   const previous = bookings.filter(booking => !isActive(booking)).sort((a, b) => byStart(b, a));
+  const today = new Date(now);
+  const initialBooking = active[0] ?? previous[0];
+  const selectedDay = calendarSelection?.day;
+  const selectedKey = selectedDay ? dateKey(selectedDay) : null;
+  const selectedId = calendarSelection?.bookingId;
+
+  // 按本地日期读取弹窗里的预约，取消后仍显示当天的已取消记录。
+  const bookingsByDay = groupBookingsByDay([...bookings].sort(byStart));
+  const calendarBookings = selectedKey ? (bookingsByDay.get(selectedKey) ?? []) : [];
+  const detailBookings = selectedId ? calendarBookings.filter(booking => booking.id === selectedId) : calendarBookings;
   const deadline = selected?.cancellation_deadline;
   const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
   const zone = dateFormat.resolvedOptions().timeZone;
 
-  return <div className="grid gap-4">
-    <p ref={feedback} tabIndex={-1} role="status" className={notice ? 'text-sm text-primary' : 'sr-only'}>{notice}</p>
-    <p className="text-xs text-muted-foreground">{copy.zone} · {zone}</p>
-    {[{label: copy.upcomingBookings, items: active}, {label: copy.bookingHistory, items: previous}]
-      .filter(group => group.items.length > 0).map(group => <div key={group.label} className="grid gap-2">
-        <h3 className="text-sm font-medium text-muted-foreground">{group.label}</h3>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {group.items.map(booking => {
-            const upcoming = isActive(booking);
-            const cancelled = booking.status === 'cancelled';
-            const meeting = upcoming ? meetingLink(booking.meeting_url) : null;
-            const canCancel = upcoming && now <= Date.parse(booking.cancellation_deadline);
-            const duration = (Date.parse(booking.slot.ends_at) - Date.parse(booking.slot.starts_at)) / 60_000;
+  const statusNotice = <p ref={feedback} tabIndex={-1} role="status"
+    className={notice ? 'text-sm text-primary' : 'sr-only'}>{notice}</p>;
 
-            // 延续原预约回执的卡片结构，操作集中在卡片底部。
-            return <li key={booking.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-[#f2f7ef] p-4 dark:bg-[#17352b]">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-3">
-                  <TutorAvatar tutor={booking.tutor}/>
-                  <div className="min-w-0">
-                    <strong className="wrap-anywhere">{booking.tutor.name}</strong>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      {copy.goals[booking.needs.goal]} · {duration} {copy.minutes}
-                    </p>
-                  </div>
-                </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs ${upcoming ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground'}`}>
-                  {cancelled ? copy.bookingCancelled : upcoming ? copy.bookingConfirmed : copy.bookingCompleted}
-                </span>
-              </div>
-              <div className="flex items-start gap-2 border-t border-border pt-3 text-sm">
-                <CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary"/>
-                <div>
-                  <p className="text-xs text-muted-foreground">{copy.slotLabel}</p>
-                  <p className="mt-0.5 font-medium">{formatSlot(booking.slot, locale)}</p>
-                </div>
-              </div>
-              {upcoming && <div className="mt-auto grid gap-2 pt-1">
-                {!meeting && <p className="text-xs text-muted-foreground">{copy.meetingNote}</p>}
-                {!canCancel && <p className="text-xs text-muted-foreground">{copy.cancelWindowClosed}</p>}
-                {(meeting || canCancel) && <div className="flex flex-wrap items-center gap-2">
-                  {meeting && <Button asChild size="sm" className="rounded-full">
-                    <a href={meeting} target="_blank" rel="noopener noreferrer">{copy.join}<ExternalLink aria-hidden="true"/></a>
-                  </Button>}
-                  {canCancel && <Button type="button" size="sm" variant="ghost" onClick={event => select(booking, event.currentTarget)}>
-                    {copy.cancelBooking}
-                  </Button>}
-                </div>}
-              </div>}
-            </li>;
-          })}
-        </ul>
-      </div>)}
+  return <div className="grid gap-4">
+    {view === 'list' && statusNotice}
+    <div className="flex justify-end">
+      <div className="inline-flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label={copy.bookingView}>
+        <Button type="button" size="sm" variant={view === 'list' ? 'outline' : 'ghost'}
+          className="rounded-lg" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
+          <LayoutList aria-hidden="true"/>{copy.bookingListView}
+        </Button>
+        <Button type="button" size="sm" variant={view === 'calendar' ? 'outline' : 'ghost'}
+          className="rounded-lg" aria-pressed={view === 'calendar'} onClick={() => changeView('calendar')}>
+          <CalendarDays aria-hidden="true"/>{copy.bookingCalendarView}
+        </Button>
+      </div>
+    </div>
+    {view === 'calendar' && <BookingCalendar
+      month={month ?? (initialBooking ? new Date(initialBooking.slot.starts_at) : today)} today={today}
+      bookingsByDay={bookingsByDay} selectedDay={selectedKey} selectedId={selectedId} locale={locale} copy={copy}
+      onMonthChange={date => {
+        setMonth(date);
+        setCalendarSelection(undefined);
+      }}
+      onSelectDay={(day, button) => openCalendarDetails(day, button)}
+      onSelectBooking={openCalendarDetails}/>}
+    <p className="text-xs text-muted-foreground">{copy.zone} · {zone}</p>
+    {view === 'list' && <BookingTimeline upcoming={active} previous={previous} copy={copy} locale={locale}
+      now={now} onCancel={select} onBookNew={onBookNew}/>}
+    <Dialog.Root open={view === 'calendar' && Boolean(selectedDay)} onOpenChange={open => {
+      if (!open) setCalendarSelection(undefined);
+    }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50"/>
+        <Dialog.Content className="account-ui fixed left-1/2 top-1/2 z-[51] grid max-h-[calc(100dvh_-_32px)] w-[calc(100%_-_32px)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl sm:p-6"
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            calendarTrigger.current?.focus();
+          }}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Dialog.Title className="text-lg font-semibold">{copy.myBookings}</Dialog.Title>
+              <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+                {selectedDay?.toLocaleDateString(locale, {dateStyle: 'full'})} · {zone}
+              </Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button type="button" size="icon-sm" variant="ghost" aria-label={copy.close}><X aria-hidden="true"/></Button>
+            </Dialog.Close>
+          </div>
+          {statusNotice}
+          {detailBookings.length ? <ul className="grid gap-3">
+            {detailBookings.map(booking => <li key={booking.id}>
+              <BookingCard booking={booking} copy={copy} locale={locale} now={now} onCancel={select}/>
+            </li>)}
+          </ul> : <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+            {copy.noBookingsOnDate}
+          </p>}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
     <AlertDialog.Root open={selected !== null} onOpenChange={open => {
       if (!open && !submitting.current) setSelected(null);
     }}>
