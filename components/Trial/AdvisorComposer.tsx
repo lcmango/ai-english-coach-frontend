@@ -1,9 +1,9 @@
 'use client';
 
-import {styles} from '@/lib/ui-styles';
+import {trialStyles} from './trialStyles';
 import {useEffect, useRef, useState} from 'react';
 import {ArrowUp, Mic, MicOff} from 'lucide-react';
-import type {TrialCopy} from '@/lib/trial';
+import type {TrialCopy} from './trialUtils';
 
 type Recognition = {
   lang: string; start(): void; abort(): void; stop(): void;
@@ -53,7 +53,7 @@ export default function AdvisorComposer({copy, locale, onSend}: {copy: TrialCopy
     setDraft('');
   }
 
-  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:11px_13px] mt-[22px] bg-[#fafcf8]
+  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:11px_13px] mt-[22px] bg-[#fafcf8] dark:bg-emerald-950
     [border:1px_solid_var(--line)] rounded-[16px] focus-within:[border-color:#5b9675] [&_textarea]:w-full
     [&_textarea]:min-w-0 [&_textarea]:outline-none [&_textarea]:[padding:4px] [&_textarea]:resize-y
     [&_textarea]:text-[15px] [&_textarea]:text-[color:var(--forest)] [&>div]:flex [&>div]:items-center
@@ -64,9 +64,9 @@ export default function AdvisorComposer({copy, locale, onSend}: {copy: TrialCopy
         // 输入法选词时的回车交给输入法处理；Shift+Enter 保留换行。
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {event.preventDefault(); submit();}
       }}/>
-    <div>{voiceAvailable && <button className="grid place-items-center min-w-[30px] h-[34px] text-[color:var(--green)] [&[aria-pressed=true]]:bg-[#dcf4e3] [&[aria-pressed=true]]:rounded-full" type="button" aria-label={listening ? copy.micStop : copy.mic} aria-pressed={listening} onClick={toggleVoice}>
+    <div>{voiceAvailable && <button className="grid place-items-center min-w-[30px] h-[34px] text-[color:var(--green)] [&[aria-pressed=true]]:bg-[#dcf4e3] dark:[&[aria-pressed=true]]:bg-emerald-900 [&[aria-pressed=true]]:rounded-full" type="button" aria-label={listening ? copy.micStop : copy.mic} aria-pressed={listening} onClick={toggleVoice}>
       {listening ? <MicOff size={18}/> : <Mic size={18}/>}</button>}
-      <button className={styles.trialPrimary} disabled={!draft.trim()}>{copy.send}<ArrowUp size={16}/></button></div>
+      <button className={trialStyles.trialPrimary} disabled={!draft.trim()}>{copy.send}<ArrowUp size={16}/></button></div>
     {voiceError && <p role="status">{copy.micError}</p>}
   </form>;
 }

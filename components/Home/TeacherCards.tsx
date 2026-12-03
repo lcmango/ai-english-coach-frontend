@@ -1,5 +1,5 @@
 import {AudioLines, BriefcaseBusiness, Globe, Headphones, MessagesSquare, Mic} from 'lucide-react';
-import {teachers} from '@/lib/teachers';
+import {teachers} from './teacherData';
 import type {CSSProperties} from 'react';
 
 type Props = {

@@ -1,6 +1,6 @@
 'use client';
 
-import {styles} from '@/lib/ui-styles';
+import {homeStyles} from './homeStyles';
 import {useEffect, useRef, useState} from 'react';
 import {AudioLines, BookOpen, ChevronLeft, ChevronRight, MessagesSquare, Pause, Play, Target} from 'lucide-react';
 import type {HomeMessages, AppMessages} from '@/i18n/messages';
@@ -59,10 +59,10 @@ export default function TeacherCarousel({copy}: {copy: Copy}) {
   return <section ref={section} id="teachers" className="teacher-section" aria-labelledby="teacher-title"
     onPointerEnter={event => {if (event.pointerType === 'mouse') setHovered(true);}}
     onPointerLeave={() => setHovered(false)}>
-    <div className={styles.shell + " " + "teacher-shell"}>
+    <div className={homeStyles.shell + " " + "teacher-shell"}>
       <header className="teacher-heading">
         <h2 id="teacher-title">{copy.teacherTitle} <em>{copy.teacherTitleAccent}</em></h2>
-        <p className={styles.sub}>{copy.teacherTagline}</p>
+        <p className={homeStyles.sub}>{copy.teacherTagline}</p>
         <p className="teacher-note">{copy.teacherNote}</p>
       </header>
       <div className="teacher-layout">

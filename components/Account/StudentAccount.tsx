@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import {type FormEvent, useState} from 'react';
+import {type FormEvent, useEffect, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import type {AccountMessages} from '@/i18n/messages';
 import {useAuthStore} from '@/stores/authStore';
 import type {ContactInput} from '@/types/auth';
 
-const field = 'mt-1 w-full rounded-xl border border-[#c9ded0] bg-white px-3 py-2.5 text-base focus-visible:outline-[#16704c]';
+const field = 'mt-1 w-full rounded-xl border border-[#c9ded0] bg-white dark:border-emerald-800 dark:bg-emerald-950 px-3 py-2.5 text-base focus-visible:outline-[#16704c]';
 const primary = 'rounded-full bg-[#176846] px-5 py-2.5 font-semibold text-white hover:bg-[#104b32] disabled:opacity-60';
-const secondary = 'rounded-full border border-[#bdd6c6] px-4 py-2 font-medium hover:bg-[#edf5ed] disabled:opacity-60';
+const secondary = 'rounded-full border border-[#bdd6c6] px-4 py-2 font-medium hover:bg-[#edf5ed] dark:border-emerald-800 dark:hover:bg-emerald-950 disabled:opacity-60';
 
 // 两种表单使用相同字段名，在提交时读取并去掉联系方式两端的空白。
 function contactFrom(form: FormData): ContactInput {
@@ -21,25 +21,35 @@ function ContactFields({copy, initial}: {copy: AccountMessages; initial?: Contac
   const [kind, setKind] = useState<ContactInput['kind']>(initial?.kind ?? 'email');
   return <fieldset className="grid gap-2">
     <legend className="mb-2 font-medium">{copy.contact}</legend>
-    <select aria-label={copy.contact} name="contactKind" className={field} value={kind}
-      onChange={event => setKind(event.target.value === 'phone' ? 'phone' : 'email')}>
-      <option value="email">{copy.email}</option><option value="phone">{copy.phone}</option>
-    </select>
+    {/* 自定义选项按钮负责切换字段，隐藏字段保留原有 FormData 接口。 */}
+    <input type="hidden" name="contactKind" value={kind}/>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={copy.contact}>
+      {(['email', 'phone'] as const).map(option => <button type="button" key={option}
+        aria-pressed={kind === option} className={secondary + ' aria-pressed:border-emerald-700 aria-pressed:bg-emerald-100 dark:aria-pressed:border-emerald-400 dark:aria-pressed:bg-emerald-900'}
+        onClick={() => setKind(option)}>{copy[option]}</button>)}
+    </div>
     <label className="block text-sm font-medium">{kind === 'phone' ? copy.phone : copy.email}
       <input key={kind} className={field} type={kind === 'phone' ? 'tel' : 'email'} name="contactValue"
         autoComplete={kind === 'phone' ? 'tel' : 'email'} maxLength={kind === 'phone' ? 24 : 254} required
         defaultValue={kind === initial?.kind ? initial.value : ''}/>
     </label>
-    <p className="text-sm text-[#4e6b60]">{copy.contactHint}</p>
+    <p className="text-sm text-[#4e6b60] dark:text-emerald-100/75">{copy.contactHint}</p>
   </fieldset>;
 }
 
-export default function StudentAccount({copy, locale}: {copy: AccountMessages; locale: string}) {
+export default function StudentAccount({copy, locale, onAuthenticated}: {
+  copy: AccountMessages; locale: string; onAuthenticated?: () => void;
+}) {
   const {user, phase, busy, retrySession, login, register, updateContact, logout} = useAuthStore();
   // 表单模式和提示文案只影响当前界面的呈现。
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  // 嵌入预约时，已有会话、密码登录和新注册都回到预约流程。
+  useEffect(() => {
+    if (phase === 'ready' && user) onAuthenticated?.();
+  }, [onAuthenticated, phase, user]);
 
   // 同一个 401 在登录和已登录操作中代表不同情形，由界面选择相应文案。
   async function act(action: () => Promise<void>, loginAttempt = false) {
@@ -78,14 +88,15 @@ export default function StudentAccount({copy, locale}: {copy: AccountMessages; l
     });
   }
 
-  return <section className="mt-7 rounded-3xl border border-[#d9e8dc] bg-white p-5 shadow-sm sm:p-8">
+  return <section className={onAuthenticated ? 'rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800' :
+    'mt-7 rounded-3xl border border-[#d9e8dc] bg-white p-5 shadow-sm sm:p-8 dark:border-emerald-900 dark:bg-[#102a24]'}>
     {/* 会话确认后才显示账户表单，避免刷新时先看到登录入口。 */}
-    {phase === 'checking' && <p role="status">{copy.loading}</p>}
+    {(phase === 'checking' || (onAuthenticated && user)) && <p role="status">{copy.loading}</p>}
     {phase === 'failed' && <div className="grid gap-4">
       <p role="alert">{copy.unavailable}</p>
       <button type="button" className={secondary} onClick={retrySession}>{copy.retry}</button>
     </div>}
-    {phase === 'ready' && (user ? <>
+    {phase === 'ready' && !(onAuthenticated && user) && (user ? <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold">{user.username ?? user.email ?? user.phone ?? copy.entry}</h2>
         <button type="button" className={secondary} disabled={busy} onClick={() => void act(async () => {
@@ -93,7 +104,7 @@ export default function StudentAccount({copy, locale}: {copy: AccountMessages; l
           setMode('login');
         })}>{copy.logout}</button>
       </div>
-      {user.contact && <p className="mt-2 break-all text-sm text-[#4e6b60]">
+      {user.contact && <p className="mt-2 break-all text-sm text-[#4e6b60] dark:text-emerald-100/75">
         {user.contact.value} · {user.contact.verified ? copy.verified : copy.unverified}
       </p>}
       <form className="mt-5" onSubmit={submitContact}>
@@ -102,7 +113,7 @@ export default function StudentAccount({copy, locale}: {copy: AccountMessages; l
           <button className={primary} type="submit">{busy ? copy.busy : copy.save}</button>
         </fieldset>
       </form>
-      <Link className="mt-5 inline-block font-medium text-[#176846] hover:underline" href={'/' + locale + '/trial'}>{copy.trial}</Link>
+      <Link className="mt-5 inline-block font-medium text-[#176846] dark:text-emerald-300 hover:underline" href={'/' + locale + '/trial'}>{copy.trial}</Link>
     </> : <>
       <div className="mb-5 flex flex-wrap gap-2">
         {(['login', 'register'] as const).map(item => <button key={item} type="button" aria-pressed={item === mode}
@@ -121,13 +132,13 @@ export default function StudentAccount({copy, locale}: {copy: AccountMessages; l
               minLength={mode === 'register' ? 12 : undefined}
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}/>
           </label>
-          {mode === 'register' && <><p className="-mt-2 text-sm text-[#4e6b60]">{copy.passwordHint}</p>
+          {mode === 'register' && <><p className="-mt-2 text-sm text-[#4e6b60] dark:text-emerald-100/75">{copy.passwordHint}</p>
             <ContactFields copy={copy}/></>}
           <button type="submit" className={primary}>{busy ? copy.busy : copy[mode]}</button>
         </fieldset>
       </form>
     </>)}
-    {error && <p className="mt-4 text-sm text-red-800" role="alert">{error}</p>}
-    {notice && <p className="mt-4 text-sm text-[#176846]" role="status">{notice}</p>}
+    {error && <p className="mt-4 text-sm text-red-800 dark:text-red-300" role="alert">{error}</p>}
+    {notice && <p className="mt-4 text-sm text-[#176846] dark:text-emerald-300" role="status">{notice}</p>}
   </section>;
 }

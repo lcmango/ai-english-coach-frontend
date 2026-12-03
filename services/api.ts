@@ -1,4 +1,4 @@
-import {API_BASE} from '@/config/api';
+import {API_BASE} from '@/lib/constants';
 
 /** 单次请求的可选设置。signal 也可以在流式响应开始后停止读取。 */
 export type ApiRequestOptions = {

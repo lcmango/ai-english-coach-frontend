@@ -1,10 +1,10 @@
 'use client';
 
-import {styles} from '@/lib/ui-styles';
+import {trialStyles} from './trialStyles';
 import {useEffect, useRef, useState} from 'react';
 import {BookOpen, Volume2, Square} from 'lucide-react';
-import {teachers} from '@/lib/teachers';
-import type {Needs, TrialCopy} from '@/lib/trial';
+import type {TrialCopy} from './trialUtils';
+import type {TrialDraft} from '@/types/trial';
 
 // 示例台词是课程素材，两个界面语言都展示英文原句。
 const dialogues = [
@@ -24,7 +24,7 @@ const covers = [
 ];
 
 // 文本和朗读共享同一份台词。离开预览时取消本组件发起的朗读。
-export default function LessonPreview({view, copy, needs, teacher}: {view: 'sample' | 'outline'; copy: TrialCopy; needs: Needs; teacher?: number}) {
+export default function LessonPreview({view, copy, needs, tutorName}: {view: 'sample' | 'outline'; copy: TrialCopy; needs: TrialDraft; tutorName?: string}) {
   const goal = needs.goal ?? 0;
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
@@ -69,24 +69,24 @@ export default function LessonPreview({view, copy, needs, teacher}: {view: 'samp
       copy.recap,
     ];
     return <section className={`[&_h3]:flex [&_h3]:items-center [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold
-      [&_h3]:[margin:12px_0_4px] [margin:15px_0] rounded-[15px] bg-[#f0f5ee] overflow-hidden [padding:19px]
+      [&_h3]:[margin:12px_0_4px] [margin:15px_0] rounded-[15px] bg-[#f0f5ee] dark:bg-[#17352b] overflow-hidden [padding:19px]
       [&_h3]:gap-2`}><h3><BookOpen size={19}/>{needs.goal === null ? copy.outlineSample : copy.outlineTitle}</h3>
-      {teacher !== undefined && <p className={styles.trialCoachingNote}>{teachers[teacher].name} · {copy.teacherDetails[teacher]}</p>}
+      {tutorName && <p className={trialStyles.trialCoachingNote}>{tutorName}</p>}
       <ol className={`[&_p]:text-[color:var(--quiet)] [&_p]:text-[13px] grid gap-[13px] mt-[15px] [&_li]:flex [&_li]:gap-3
         [&_li]:items-start [&_li>span]:flex-none [&_li>span]:min-w-[54px] [&_li>span]:[padding:3px_6px]
-        [&_li>span]:bg-[#daecdc] [&_li>span]:rounded-[6px] [&_li>span]:text-[12px] [&_li>span]:text-center`}>{steps.map((step, i) => <li key={step}>
+        [&_li>span]:bg-[#daecdc] dark:[&_li>span]:bg-emerald-900 [&_li>span]:rounded-[6px] [&_li>span]:text-[12px] [&_li>span]:text-center`}>{steps.map((step, i) => <li key={step}>
         <span>{[5, 15, 5][i]} {copy.minutes}</span><div><strong>{copy.outlineSteps[i]}</strong><p>{step}</p></div>
       </li>)}</ol></section>;
   }
   return <section className={`[&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [margin:15px_0]
-    rounded-[15px] bg-[#f0f5ee] overflow-hidden grid [grid-template-columns:.7fr_1.3fr]
+    rounded-[15px] bg-[#f0f5ee] dark:bg-[#17352b] overflow-hidden grid [grid-template-columns:.7fr_1.3fr]
     [&>div:last-child]:[padding:19px] [&_small]:text-[color:var(--quiet)] [&_small]:text-[13px]
     [&_h3]:mt-[3px] [&_h3]:text-[20px] max-[650.01px]:grid-cols-1`}>
     <div className={"min-h-[160px] bg-center bg-cover max-[650.01px]:min-h-[115px] " + covers[goal]} aria-hidden="true"/>
     <div><small>{copy.sampleNote}</small><h3>{copy.phrases[goal]}</h3>
-      {teacher !== undefined && <p className={styles.trialCoachingNote}>{teachers[teacher].name} · {copy.teacherDetails[teacher]}</p>}
+      {tutorName && <p className={trialStyles.trialCoachingNote}>{tutorName}</p>}
       <div className="[margin:10px_0] text-[14px] [&_p+p]:mt-1" lang="en">{dialogues[goal].map(line => <p key={line}>{line}</p>)}</div>
-      <button className={styles.trialTextButton} onClick={listen}>{playing ? <Square size={15}/> : <Volume2 size={16}/>} {playing ? copy.stop : copy.listen}</button>
+      <button className={trialStyles.trialTextButton} onClick={listen}>{playing ? <Square size={15}/> : <Volume2 size={16}/>} {playing ? copy.stop : copy.listen}</button>
       {error && <p role="status">{copy.speechError}</p>}
     </div></section>;
 }

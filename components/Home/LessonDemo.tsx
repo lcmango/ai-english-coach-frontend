@@ -1,6 +1,6 @@
 'use client';
 
-import {styles} from '@/lib/ui-styles';
+import {homeStyles} from './homeStyles';
 import {useEffect, useState} from 'react';
 import {BookOpen, Sparkles} from 'lucide-react';
 import type {HomeMessages} from '@/i18n/messages';
@@ -28,7 +28,7 @@ export default function LessonDemo({copy}: {copy: Copy}) {
     <div>
       <span className="grid place-items-center w-10 h-10 mb-[13px] rounded-[13px] bg-[#90ffc622] text-brand-mint"><Sparkles size={22} aria-hidden="true"/></span>
       <h2 id="demo-title">{copy.demo}</h2>
-      <p className={styles.sub}>{copy.demoText}</p>
+      <p className={homeStyles.sub}>{copy.demoText}</p>
       <fieldset disabled={pending} className={`flex flex-wrap gap-2 mt-5 [&_span]:block [&_span]:[padding:7px_13px] [&_span]:rounded-full
         [&_span]:bg-[#a3f5cc11] [&_span]:text-[#c0ddd0] [&_span]:cursor-pointer [&_span]:text-[13px]
         [&_input:checked+span]:bg-[#a3f5cc34] [&_input:checked+span]:text-brand-mint`}>
@@ -44,7 +44,7 @@ export default function LessonDemo({copy}: {copy: Copy}) {
         <BookOpen size={21} aria-hidden="true"/>
         {pending ? <p>{copy.generating}</p> : <div><span>{copy.preview}</span><h3>{copy.lessons[result]}</h3><p>{copy.exercises[result]}</p></div>}
       </div>
-      <button type="button" className={styles.primary} disabled={pending} onClick={() => setPending(true)}>{copy.generate}<Sparkles size={17} aria-hidden="true"/></button>
+      <button type="button" className={homeStyles.primary} disabled={pending} onClick={() => setPending(true)}>{copy.generate}<Sparkles size={17} aria-hidden="true"/></button>
     </div>
   </section>;
 }

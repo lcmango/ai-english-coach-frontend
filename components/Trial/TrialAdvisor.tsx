@@ -1,93 +1,94 @@
 'use client';
 
-import {styles} from '@/lib/ui-styles';
+import {trialStyles} from './trialStyles';
 import {Fragment, useEffect, useRef, useState} from 'react';
-import {ArrowLeft, ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
-import {emptyNeeds, matchTeachers, parseNeeds, readBooking, type Booking, type Needs, type TrialCopy} from '@/lib/trial';
-import {teachers} from '@/lib/teachers';
+import {ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
+import {emptyNeeds, parseNeeds, specialtyGoal, tutorSpecialties, type TrialCopy} from './trialUtils';
+import {useTutors} from '@/stores/trialStore';
+import type {TrialBooking, TrialDraft, Tutor} from '@/types/trial';
+import type {AccountMessages} from '@/i18n/messages';
 import AdvisorComposer from './AdvisorComposer';
 import BookingReceipt from './BookingReceipt';
 import LessonPreview from './LessonPreview';
-import TrialSchedule from './TrialSchedule';
+import MyBookings from './MyBookings';
+import TrialBookingStep from './TrialBookingStep';
 import TutorMatches from './TutorMatches';
 
 type Exchange = {question?: string; user: string; advisor: string};
 type View = 'sample' | 'outline' | null;
-const bookingKey = 'popcorn.trial-booking.v1';
-// 旧版用户刷新页面时仍能恢复此前的预约演示。
-const legacyBookingKey = 'peiyu.trial-booking.v1';
 
-// 对话负责收集需求和串起各阶段。试听、排期和回执各自管理内部交互。
-export default function TrialAdvisor({copy, tracks, locale}: {copy: TrialCopy; tracks: string[]; locale: string}) {
-  const [needs, setNeeds] = useState<Needs>(emptyNeeds);
+// 保留原有顾问、老师推荐、独立排期和回执四种界面。仅由真实接口提供老师和预约数据。
+export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; account: AccountMessages; locale: string}) {
+  const {result, retry} = useTutors();
+  const [needs, setNeeds] = useState<TrialDraft>(emptyNeeds);
   const [history, setHistory] = useState<Exchange[]>([]);
-  const [teacherChoice, setTeacherChoice] = useState<number | null>(null);
+  const [teacherChoice, setTeacherChoice] = useState<string | null>(null);
   const [view, setView] = useState<View>(null);
-  const [scheduling, setScheduling] = useState(false);
-  const [booking, setBooking] = useState<Booking | null>(null);
+  const [scheduledTutor, setScheduledTutor] = useState<Tutor | null>(null);
+  const [booking, setBooking] = useState<TrialBooking | null>(null);
+  const [showBookings, setShowBookings] = useState(false);
   const section = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const ready = needs.audience !== null && needs.level !== null && needs.goal !== null;
-  // 少儿入口优先展示口语、发音、听力和旅行主题，仍可通过输入框说明其他目标。
-  const goalChoices = needs.audience === 'child' ? [0, 1, 2, 4] : copy.goals.map((_, index) => index);
-  const indices = matchTeachers(needs);
-  const teacher = teacherChoice !== null && indices.includes(teacherChoice) ? teacherChoice : indices[0];
-  const stage = booking || scheduling ? 2 : ready ? 1 : 0;
-  const prompt = !needs.audience ? copy.hello : needs.level === null ? copy.levelPrompt : copy.goalPrompt;
+  const {audience, level, goal} = needs;
+  const ready = audience !== null && level !== null && goal !== null;
+  const goalChoices = audience === 'child' ? [0, 1, 2, 4] : copy.goals.map((_, index) => index);
+  const allTutors = result.phase === 'ready' ? result.data : [];
+  const matchesGoal = (tutor: Tutor) => goal !== null && tutor.specialties.some(code => specialtyGoal(code) === goal);
+  // 保留原版三张推荐卡，优先匹配学习目标，其余已上架老师仍可查看。
+  const tutors = [...allTutors].sort((left, right) => Number(matchesGoal(right)) - Number(matchesGoal(left)));
+  const teacher = tutors.find(tutor => tutor.id === teacherChoice) ?? tutors[0];
+  const stage = booking || scheduledTutor ? 2 : ready ? 1 : 0;
+  const prompt = !audience ? copy.hello : level === null ? copy.levelPrompt : copy.goalPrompt;
 
-  // 使用会话存储恢复回执。隐私模式禁用存储时，当前页面仍可走完演示流程。
-  useEffect(() => {
-    try {
-      const saved = readBooking(sessionStorage.getItem(bookingKey) ?? sessionStorage.getItem(legacyBookingKey), teachers.length);
-      if (saved) {setNeeds(saved.needs); setBooking(saved);}
-    } catch { /* 存储不可用时从咨询入口开始。 */ }
-  }, []);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [history]);
+  }, [history, showBookings, scheduledTutor]);
 
   function append(user: string, advisor = '', question?: string) {
     setHistory(previous => [...previous, {question, user, advisor}]);
   }
-  function answer(update: Partial<Needs>, text: string) {
+  function answer(update: Partial<TrialDraft>, text: string) {
     append(text, '', ready ? undefined : prompt);
     setNeeds(current => ({...current, ...update}));
     setTeacherChoice(null);
     setView(null);
   }
   function restart() {
-    try {sessionStorage.removeItem(bookingKey); sessionStorage.removeItem(legacyBookingKey);} catch { /* 本地状态始终可重置。 */ }
-    setNeeds(emptyNeeds); setTeacherChoice(null); setHistory([]); setBooking(null); setScheduling(false); setView(null);
-  }
-  function openSchedule() {
+    setNeeds(emptyNeeds);
+    setTeacherChoice(null);
+    setHistory([]);
+    setBooking(null);
+    setScheduledTutor(null);
     setView(null);
-    setScheduling(true);
+  }
+  function openSchedule(tutor: Tutor) {
+    setTeacherChoice(tutor.id);
+    setView(null);
+    setScheduledTutor(tutor);
     section.current?.scrollIntoView({block: 'start'});
   }
-  function confirm(time: number) {
-    const result = {teacher, time, needs};
-    try {sessionStorage.setItem(bookingKey, JSON.stringify(result));} catch { /* 当前会话仍展示回执。 */ }
-    setBooking(result);
-    setScheduling(false);
+  function confirm(booking: TrialBooking) {
+    // 只有收到后台回执才进入成功页，历史预约从「我的预约」查询。
+    setBooking(booking);
+    setScheduledTutor(null);
     section.current?.scrollIntoView({block: 'start'});
   }
   function compare(text: string) {
-    append(text, [copy.compareIntro, ...indices.map(i => teachers[i].name + ' · ' + tracks[i] + ' — ' + copy.teacherDetails[i])].join('\n'));
+    append(text, [copy.compareIntro, ...tutors.map(tutor => [tutor.name, tutorSpecialties(tutor, copy), tutor.bio].filter(Boolean).join(' · '))].join('\n'));
   }
 
-  // 快捷按钮和自由输入共用同一份需求及推荐结果；帮助回复只覆盖演示已实现的能力。
+  // 聊天仅解析学习需求和原有快捷指令。推荐和预约均使用已发布的真实老师。
   function send(text: string) {
-    if (ready && /区别|对比|比较|difference|compare/i.test(text)) {compare(text); return;}
+    if (ready && tutors.length && /区别|对比|比较|difference|compare/i.test(text)) {compare(text); return;}
     if (/大纲|outline/i.test(text)) {append(text); setView('outline'); return;}
     if (/试听示例|课堂|片段|sample|preview/i.test(text)) {append(text); setView('sample'); return;}
-    const mentioned = indices.find(index => text.toLowerCase().includes(teachers[index].name.toLowerCase()));
-    if (ready && /时间|预约|排期|book|schedule|time slot/i.test(text)) {
-      if (mentioned !== undefined) setTeacherChoice(mentioned);
-      append(text); openSchedule(); return;
+    const mentioned = tutors.find(tutor => text.toLowerCase().includes(tutor.name.toLowerCase()));
+    const choice = mentioned ?? teacher;
+    if (ready && choice && /时间|预约|排期|book|schedule|time slot/i.test(text)) {
+      append(text); openSchedule(choice); return;
     }
-    if (ready && (mentioned !== undefined || /为什么|为何|适合|why|recommend/i.test(text))) {
-      const index = mentioned ?? teacher;
-      append(text, teachers[index].name + ' · ' + tracks[index] + '\n' + copy.teacherDetails[index]);
+    if (ready && choice && (mentioned || /为什么|为何|适合|why|recommend/i.test(text))) {
+      append(text, [choice.name, tutorSpecialties(choice, copy), choice.bio].filter(Boolean).join('\n'));
       return;
     }
     const update = parseNeeds(text);
@@ -95,29 +96,29 @@ export default function TrialAdvisor({copy, tracks, locale}: {copy: TrialCopy; t
     append(text, copy.help);
   }
 
-  return <section ref={section} className="bg-[#fff] rounded-[25px] [box-shadow:0_18px_55px_#143b2420] overflow-hidden [scroll-margin:16px]" aria-labelledby="trial-advisor-name">
+  if (showBookings) {
+    return <MyBookings copy={copy} account={account} locale={locale} onBack={() => setShowBookings(false)}/>;
+  }
+
+  return <section ref={section} className="bg-white dark:bg-[#102a24] rounded-[25px] [box-shadow:0_18px_55px_#143b2420] overflow-hidden [scroll-margin:16px]" aria-labelledby="trial-advisor-name">
     <header className={`flex items-center [padding:19px_clamp(17px,_3.4vw,_42px)] gap-3 [border-bottom:1px_solid_var(--line)]
-      [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] [&_small]:inline-flex [&_small]:items-center
-      [&_small]:gap-[5px] [&_small]:text-[color:var(--quiet)] [&_small]:text-[12px] [&_small_i]:w-[6px]
-      [&_small_i]:h-[6px] [&_small_i]:rounded-full [&_small_i]:bg-[#49a472] max-[650.01px]:flex-wrap`}><span className="grid place-items-center w-[43px] h-[43px] rounded-[15px] [background:var(--forest)] text-[#b6f9cb]"><MessagesSquare size={23} aria-hidden="true"/></span>
-      <div><h2 id="trial-advisor-name">{copy.advisor}</h2><small><i/>{copy.demo}</small></div>
+      [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] max-[650.01px]:flex-wrap`}><span className="grid place-items-center w-[43px] h-[43px] rounded-[15px] bg-[#104533] text-[#b6f9cb]"><MessagesSquare size={23} aria-hidden="true"/></span>
+      <div><h2 id="trial-advisor-name">{copy.advisor}</h2></div>
       <ol className={`flex items-center [&_li]:flex [&_li]:items-center ml-auto gap-[14px] [&_li]:gap-[5px]
-        [&_li]:text-[12px] [&_li]:text-[#64736c] [&_li]:whitespace-nowrap [&_span]:grid
+        [&_li]:text-[12px] [&_li]:text-[#64736c] dark:[&_li]:text-emerald-100/75 [&_li]:whitespace-nowrap [&_span]:grid
         [&_span]:place-items-center [&_span]:w-[21px] [&_span]:h-[21px] [&_span]:rounded-full
-        [&_span]:bg-[#eef1ed] [&_span]:text-[11px] [&_[data-reached=true]_span]:text-white
+        [&_span]:bg-[#eef1ed] dark:[&_span]:bg-emerald-950 [&_span]:text-[11px] [&_[data-reached=true]_span]:text-white dark:[&_[data-reached=true]_span]:text-emerald-950
         [&_[data-reached=true]_span]:[background:var(--green)] [&_[aria-current]]:font-bold
         [&_[aria-current]]:text-[color:var(--green)] max-[650.01px]:[flex-basis:100%]
         max-[650.01px]:[margin-left:0] max-[650.01px]:justify-between`}>{copy.steps.map((label, i) => <li key={label} aria-current={i === stage ? 'step' : undefined} data-reached={i <= stage}>
         <span>{i < stage || booking ? <Check size={12}/> : i + 1}</span>{label}</li>)}</ol>
     </header>
 
-    {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale} onRestart={restart}/>
-    : scheduling ? <div className={styles.trialBody}>
-      <button className={styles.trialTextButton} onClick={() => setScheduling(false)}><ArrowLeft size={16}/>{copy.changeTeacher}</button>
-      <div className="flex items-center [&_p]:text-[color:var(--quiet)] [&_p]:text-[13px] [margin-block:14px] gap-3"><span className={styles.trialAvatar} style={{backgroundImage: 'url(/images/' + teachers[teacher].portrait + '.webp)'}}/>
-        <div><strong>{teachers[teacher].name}</strong><p>{tracks[teacher]} · {copy.sampleLabel}</p></div></div>
-      <TrialSchedule teacher={teacher} locale={locale} copy={copy} onConfirm={confirm}/>
-    </div> : <div className={styles.trialBody}>
+    {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale} onRestart={restart}
+      onViewBookings={() => setShowBookings(true)}/>
+    : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
+      locale={locale} copy={copy} account={account} onBack={() => {setScheduledTutor(null); retry();}} onBooked={confirm}/>
+    : <div className={trialStyles.trialBody}>
       {history.length === 0 && <div className={`grid [grid-template-columns:1.4fr_1fr] min-h-[210px] bg-[#133f34] text-[#effcf2] rounded-[18px]
         overflow-hidden [&>div:first-child]:[padding:clamp(18px,_2.8vw,_32px)] [&>div:first-child]:self-center
         [&_h3]:text-[clamp(20px,_2.35vw,_30px)] [&_h3]:font-[680] [&_h3]:leading-[1.2]
@@ -127,34 +128,46 @@ export default function TrialAdvisor({copy, tracks, locale}: {copy: TrialCopy; t
         <div className="[background:linear-gradient(90deg,#133f34,transparent_32%),url('/images/portrait-conversation.webp')_center_34%_/_cover]" aria-hidden="true"/></div>}
       {history.length > 0 && <div ref={log} className="grid gap-[10px] max-h-[260px] overflow-y-auto [padding:3px_7px_10px_0]" role="log" aria-label={copy.advisor} aria-live="polite">
         {history.map((message, index) => <Fragment key={index}>
-          {message.question && <p className={styles.trialAdvisorBubble}>{message.question}</p>}
-          <p className="w-fit max-w-[85%] [padding:9px_14px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-[#dff5e7] text-[#175a40]"><span className="sr-only">{copy.you} </span>{message.user}</p>
-          {message.advisor && <p className={styles.trialAdvisorBubble}>{message.advisor}</p>}
+          {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
+          <p className="w-fit max-w-[85%] [padding:9px_14px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-[#dff5e7] text-[#175a40] dark:bg-emerald-800 dark:text-emerald-50"><span className="sr-only">{copy.you} </span>{message.user}</p>
+          {message.advisor && <p className={trialStyles.trialAdvisorBubble}>{message.advisor}</p>}
         </Fragment>)}
       </div>}
       <div className="[&_p]:mt-[7px] [&_p]:text-[color:var(--quiet)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
         {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : history.length > 0 && <h3>{prompt}</h3>}
       </div>
-      {!ready && <div className={styles.trialChips + " " + "mt-[18px] [&_button]:bg-[#dcf4e3] [&_button]:font-[650]"}>
+      {!ready && <div className={trialStyles.trialChips + " " + "mt-[18px] [&_button]:bg-[#dcf4e3] dark:[&_button]:bg-emerald-900 [&_button]:font-[650]"}>
         {!needs.audience ? copy.audiences.map((label, i) => <button key={label} onClick={() => answer({audience: i === 0 ? 'child' : 'adult'}, label)}>{label}<ArrowRight size={15}/></button>)
         : needs.level === null ? copy.levels.map((label, i) => <button key={label} onClick={() => answer({level: i}, label)}>{label}</button>)
         : goalChoices.map(i => <button key={i} onClick={() => answer({goal: i}, copy.goals[i])}>{copy.goals[i]}</button>)}
       </div>}
       {ready && <>
-        <TutorMatches indices={indices} selected={teacher} onSelect={setTeacherChoice} copy={copy} tracks={tracks}/>
-        <div className="flex items-center flex-wrap gap-[10px] mb-[18px]"><button className={styles.trialPrimary} onClick={openSchedule}>{copy.book}<ArrowRight size={17}/></button>
-          <button className={styles.trialTextButton} onClick={() => compare(copy.compare)}>{copy.compare}</button>
-          <button className={styles.trialTextButton} onClick={restart}>{copy.startOver}</button></div>
+        {result.phase === 'loading' && <p className="my-4" role="status">{copy.loading}</p>}
+        {result.phase === 'failed' && <div className="my-4">
+          <p role="alert">{copy.unavailable}</p>
+          <button type="button" className={trialStyles.trialTextButton} onClick={retry}>{copy.retry}</button>
+        </div>}
+        {result.phase === 'ready' && (teacher
+          ? <TutorMatches tutors={tutors} selected={teacher.id} onSelect={setTeacherChoice} copy={copy} matchesGoal={matchesGoal}/>
+          : <p className="my-4">{copy.tutorsEmpty}</p>)}
+        <div className="mb-[18px] flex flex-wrap items-center gap-[10px]">
+          {teacher && <>
+            <button type="button" className={trialStyles.trialPrimary} onClick={() => openSchedule(teacher)}>{copy.book}<ArrowRight size={17}/></button>
+            <button type="button" className={trialStyles.trialTextButton} onClick={() => compare(copy.compare)}>{copy.compare}</button>
+          </>}
+          <button type="button" className={trialStyles.trialTextButton} onClick={restart}>{copy.startOver}</button>
+        </div>
       </>}
       <div className={`flex items-center [&_button]:flex [&_button]:items-center flex-wrap gap-[10px]
         [&_button]:justify-center [&_button]:gap-[7px] [&_button]:[padding:9px_15px] [&_button]:rounded-full
         [&_button]:bg-[#eef5ee] [&_button]:text-[color:var(--forest)] [&_button]:text-[14px]
-        [&_button:hover]:bg-[#d0ead9] [&_[aria-expanded=true]]:bg-[#d0ead9] mt-[18px] [&_button]:bg-[#f2f5f1]`}>
+        [&_button:hover]:bg-[#d0ead9] [&_[aria-expanded=true]]:bg-[#d0ead9] mt-[18px] [&_button]:bg-[#f2f5f1] dark:[&_button]:bg-emerald-950 dark:[&_button:hover]:bg-emerald-900 dark:[&_[aria-expanded=true]]:bg-emerald-900`}>
         <button aria-expanded={view === 'sample'} onClick={() => setView(view === 'sample' ? null : 'sample')}><Headphones size={16}/>{copy.sample}</button>
         <button aria-expanded={view === 'outline'} onClick={() => setView(view === 'outline' ? null : 'outline')}><BookOpen size={16}/>{copy.outline}</button>
       </div>
-      {view && <LessonPreview view={view} copy={copy} needs={needs} teacher={ready ? teacher : undefined}/>}
+      {view && <LessonPreview view={view} copy={copy} needs={needs} tutorName={ready ? teacher?.name : undefined}/>}
       <AdvisorComposer copy={copy} locale={locale} onSend={send}/>
+      <button type="button" className={trialStyles.trialTextButton + ' mt-2'} onClick={() => setShowBookings(true)}>{copy.myBookings}</button>
     </div>}
   </section>;
 }
