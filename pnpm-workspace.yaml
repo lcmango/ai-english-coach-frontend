@@ -1,0 +1,4 @@
+# 使用平台预编译二进制，跳过源码编译回退脚本。
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false

@@ -1,0 +1,60 @@
+{
+  "title": "AI-tailored English lessons",
+  "description": "Start with an English goal and explore a sample lesson built around a topic and a practical exercise.",
+  "materials": "Lessons",
+  "teachers": "Teacher preview",
+  "eyebrow": "BUILT AROUND YOUR GOALS",
+  "headline": "AI-tailored",
+  "accent": "English lessons",
+  "cta": "Try the lesson builder",
+  "background": "Still background · video pending",
+  "demo": "Lesson builder demo",
+  "demoText": "Choose a scenario to preview a lesson from the local sample library.",
+  "options": [
+    "Travel",
+    "Interviews",
+    "Conversation"
+  ],
+  "lessons": [
+    "Find your way in a new city",
+    "Talk about a past project",
+    "Start a natural conversation"
+  ],
+  "exercises": [
+    "Ask for directions and confirm the route",
+    "Describe your contribution with a short example",
+    "Keep the conversation going with an open question"
+  ],
+  "generate": "Generate sample",
+  "generating": "Preparing your lesson…",
+  "preview": "Lesson preview",
+  "teacherTitle": "Professional",
+  "teacherNote": "Names and portraits are illustrative.",
+  "teacherPlaceholder": "Illustrative portrait",
+  "previous": "Previous card",
+  "next": "Next card",
+  "pause": "Pause carousel",
+  "play": "Resume carousel",
+  "tagline": "Start with a topic you care about and practise English you’ll actually use.",
+  "deckLabel": "AI lesson sample",
+  "deckTitles": [
+    "Tech & AI English",
+    "Workplace English",
+    "Everyday English",
+    "Travel English"
+  ],
+  "benefits": [
+    "Tailored lessons",
+    "Goal-based learning",
+    "Real-life scenarios"
+  ],
+  "teacherTitleAccent": "teaching team",
+  "teacherPositions": "Choose a teacher card",
+  "teacherPractice": [
+    "Conversation",
+    "Useful vocabulary",
+    "Pronunciation",
+    "Scenario practice"
+  ],
+  "teacherTagline": "Natural English · Real conversation"
+}

@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/* 品牌色提供给 Tailwind 工具类和保留的动效样式。 */
+@theme {
+  --color-brand-mint: #a5f7cc;
+  --color-brand-mint-strong: #74e7b2;
+  --color-brand-muted: #b0c9bf;
+}
+
+/* Popcorn首页的颜色和交互底色。大面积使用墨绿，薄荷色用于高亮。 */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --base: #061a17;
+    --ink: #f1fcf5;
+    --muted: var(--color-brand-muted);
+    --mint: var(--color-brand-mint);
+    --mint-strong: var(--color-brand-mint-strong);
+    --glass: #0f342bbd;
+  }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; color: var(--ink); background: var(--base); font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  button:disabled { cursor: wait; opacity: .7; }
+  :focus-visible, input:focus-visible + span { outline: 2px solid var(--mint); outline-offset: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
