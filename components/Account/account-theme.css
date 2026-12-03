@@ -1,0 +1,66 @@
+/* 将 shadcn 语义色限定在账户表单和菜单，沿用站点现有绿色。 */
+@theme inline {
+  --color-primary: var(--account-primary);
+  --color-primary-foreground: var(--account-primary-text);
+  --color-secondary: var(--account-accent);
+  --color-secondary-foreground: var(--account-text);
+  --color-muted: var(--account-accent);
+  --color-muted-foreground: var(--account-muted);
+  --color-accent: var(--account-accent);
+  --color-accent-foreground: var(--account-text);
+  --color-background: var(--account-surface);
+  --color-foreground: var(--account-text);
+  --color-card: var(--account-surface);
+  --color-card-foreground: var(--account-text);
+  --color-popover: var(--account-surface);
+  --color-popover-foreground: var(--account-text);
+  --color-border: var(--account-border);
+  --color-input: var(--account-border);
+  --color-ring: var(--account-ring);
+  --color-destructive: var(--account-danger);
+}
+
+.account-ui {
+  --account-surface: #fff;
+  --account-text: #142c24;
+  --account-muted: #50665e;
+  --account-border: #cbdad3;
+  --account-primary: #176846;
+  --account-primary-text: #fff;
+  --account-accent: #edf5f0;
+  --account-ring: #258259;
+  --account-danger: #a52e38;
+}
+
+/* 弹层通过 Portal 挂在 body，因此直接给菜单内容套用深色变量。 */
+.account-ui-dark {
+  --account-surface: #102a24;
+  --account-text: #eef9f2;
+  --account-muted: #b5cfc3;
+  --account-border: #34554a;
+  --account-primary: #a5f7cc;
+  --account-primary-text: #082d20;
+  --account-accent: #1d3d32;
+  --account-ring: #8cdeb3;
+  --account-danger: #fca5a5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .account-ui {
+    --account-surface: #102a24;
+    --account-text: #eef9f2;
+    --account-muted: #b5cfc3;
+    --account-border: #34554a;
+    --account-primary: #a5f7cc;
+    --account-primary-text: #082d20;
+    --account-accent: #1d3d32;
+    --account-ring: #8cdeb3;
+    --account-danger: #fca5a5;
+  }
+}
+
+/* 保留浏览器密码自动填充，只统一填充时露出的底色和文字。 */
+.account-form [data-slot="input"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--account-text);
+  box-shadow: inset 0 0 0 1000px var(--account-surface);
+}

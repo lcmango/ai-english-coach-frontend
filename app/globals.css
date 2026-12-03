@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/Account/account-theme.css";
 
 /* 品牌色提供给 Tailwind 工具类和保留的动效样式。 */
 @theme {
@@ -28,4 +29,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+/* 预约与账户任务共用浅绿页面底色，品牌导航仍沿用首页墨绿。 */
+.booking-surface {
+  background: radial-gradient(ellipse at 86% 6%, #d6eddd, transparent 48rem), #f1f5ef;
+  color: #13392d;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .booking-surface {
+    background: var(--base);
+    color: var(--ink);
+    color-scheme: dark;
+  }
 }

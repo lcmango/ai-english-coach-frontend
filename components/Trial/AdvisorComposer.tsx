@@ -53,12 +53,11 @@ export default function AdvisorComposer({copy, locale, onSend}: {copy: TrialCopy
     setDraft('');
   }
 
-  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:11px_13px] mt-[22px] bg-[#fafcf8] dark:bg-emerald-950
+  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:8px_11px] bg-[#fafcf8] dark:bg-emerald-950
     [border:1px_solid_var(--line)] rounded-[16px] focus-within:[border-color:#5b9675] [&_textarea]:w-full
-    [&_textarea]:min-w-0 [&_textarea]:outline-none [&_textarea]:[padding:4px] [&_textarea]:resize-y
+    [&_textarea]:min-w-0 [&_textarea]:outline-none [&_textarea]:[padding:4px] [&_textarea]:resize-none
     [&_textarea]:text-[15px] [&_textarea]:text-[color:var(--forest)] [&>div]:flex [&>div]:items-center
-    [&>div]:gap-[7px] [&>p]:col-span-full [&>p]:text-[12px] max-[650.01px]:grid-cols-1
-    max-[650.01px]:[&>div]:justify-end`} onSubmit={event => {event.preventDefault(); submit();}}>
+    [&>div]:gap-[7px] [&>p]:col-span-full [&>p]:text-[12px]`} onSubmit={event => {event.preventDefault(); submit();}}>
     <textarea maxLength={500} rows={2} aria-label={copy.input} placeholder={copy.input} value={draft} onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
         // 输入法选词时的回车交给输入法处理；Shift+Enter 保留换行。

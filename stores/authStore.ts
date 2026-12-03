@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {authService} from '@/services/authService';
 import {ApiHttpError} from '@/services/api';
 import type {AuthUser, ContactInput} from '@/types/auth';
@@ -24,6 +24,7 @@ export function useAuthStore() {
     }).catch(reason => {
       if (!active) return;
       // 401 表示访客。网络故障等其他错误应显示重试入口。
+      setUser(null);
       setPhase(reason instanceof ApiHttpError && reason.status === 401 ? 'ready' : 'failed');
     });
     // 页面卸载或发起下一次查询后，丢弃旧查询结果。
@@ -31,10 +32,10 @@ export function useAuthStore() {
   }, [attempt]);
 
   // 立即恢复加载界面，并让 effect 重新读取后端会话。
-  function retrySession() {
+  const retrySession = useCallback(() => {
     setPhase('checking');
     setAttempt(value => value + 1);
-  }
+  }, []);
 
   // 统一维护提交状态。受保护操作返回 401 时清除账户资料，
   // 其余错误继续交给界面处理，登录失败也由界面按凭据错误提示。

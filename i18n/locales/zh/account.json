@@ -1,8 +1,10 @@
 {
-  "entry": "学员账号",
+  "entry": "账户",
   "home": "返回首页",
   "title": "你的 Popcorn 账号",
-  "subtitle": "登录后可以查看和更新你的联系方式。",
+  "subtitle": "使用你的 Popcorn 账户继续。",
+  "alreadyRegistered": "已有账户？",
+  "noAccount": "还没有账户？",
   "loading": "正在读取登录状态…",
   "login": "登录",
   "register": "创建账号",

@@ -20,7 +20,7 @@ export default function LessonDemo({copy}: {copy: Copy}) {
     return () => window.clearTimeout(timer);
   }, [pending, selected]);
 
-  return <section id="materials" className={`[scroll-margin-top:28px] rounded-[28px] grid [grid-template-columns:minmax(0,_1fr)_minmax(0,_1fr)]
+  return <section id="materials" className={`rounded-[28px] grid [grid-template-columns:minmax(0,_1fr)_minmax(0,_1fr)]
     items-start gap-[20px_42px] [padding:clamp(24px,_4.4vw,_60px)]
     [background:radial-gradient(ellipse_at_75%_0%,_#26614a60,_transparent_65%),_#0e2a22]
     [&_h2]:[margin:8px_0] [&_h2]:text-[clamp(27px,_3.6vw,_52px)] [&_h2]:leading-[1.08] [&_h2]:font-[730]

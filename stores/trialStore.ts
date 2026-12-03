@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import {tutorService} from '@/services/tutorService';
 import {trialService} from '@/services/trialService';
-import type {TrialNeeds} from '@/types/trial';
+import type {TrialBooking, TrialNeeds} from '@/types/trial';
 
 type Result<T> = {phase: 'loading'} | {phase: 'ready'; data: T} | {phase: 'failed'; status: number};
 type Loader<T> = (key: string, signal: AbortSignal) => Promise<T>;
@@ -27,7 +27,13 @@ function useTrialQuery<T>(load: Loader<T>, key = '') {
     return () => controller.abort();
   }, [attempt, key, load]);
   const result: Result<T> = snapshot?.key === key && snapshot.attempt === attempt ? snapshot.result : {phase: 'loading'};
-  return {result, retry: () => setAttempt(value => value + 1)};
+  function updateReady(update: (data: T) => T) {
+    setSnapshot(current => current?.key === key && current.attempt === attempt && current.result.phase === 'ready'
+      ? {...current, result: {phase: 'ready', data: update(current.result.data)}}
+      : current);
+  }
+
+  return {result, retry: () => setAttempt(value => value + 1), updateReady};
 }
 
 const loadTutors = (_key: string, signal: AbortSignal) => tutorService.list(signal);
@@ -35,7 +41,16 @@ const loadBookings = (_key: string, signal: AbortSignal) => trialService.list(si
 
 export const useTutors = () => useTrialQuery(loadTutors);
 export const useAvailability = (id: string) => useTrialQuery(tutorService.availability, id);
-export const useMyBookings = () => useTrialQuery(loadBookings);
+export function useMyBookings() {
+  const {result, retry, updateReady} = useTrialQuery(loadBookings);
+
+  // 以取消接口返回的回执替换对应记录，保留其余预约和当前滚动位置。
+  function replaceBooking(booking: TrialBooking) {
+    updateReady(bookings => bookings.map(item => item.id === booking.id ? booking : item));
+  }
+
+  return {result, retry, replaceBooking};
+}
 
 // 表单提交期间只发一个请求。服务端负责跨设备并发和预约幂等。
 export function useTrialBooking() {

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {trialStyles} from './trialStyles';
 import {useState} from 'react';
 import {CalendarCheck, Copy, Link as LinkIcon} from 'lucide-react';
@@ -9,9 +10,9 @@ import TutorAvatar from './TutorAvatar';
 import LessonPreview from './LessonPreview';
 
 // 预约回执使用后端确认的老师、需求和时间。分享摘要省略私人入会链接。
-export default function BookingReceipt({booking, copy, locale, onRestart, onViewBookings}: {
+export default function BookingReceipt({booking, copy, locale, onRestart}: {
   booking: TrialBooking; copy: TrialCopy; locale: string;
-  onRestart?: () => void; onViewBookings?: () => void;
+  onRestart?: () => void;
 }) {
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [share, setShare] = useState<'idle' | 'copied' | 'manual'>('idle');
@@ -19,7 +20,7 @@ export default function BookingReceipt({booking, copy, locale, onRestart, onView
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const teacher = booking.tutor;
   const goal = copy.goals[booking.needs.goal];
-  const meeting = meetingLink(booking.meeting_url);
+  const meeting = booking.status === 'confirmed' ? meetingLink(booking.meeting_url) : null;
   const duration = (Date.parse(booking.slot.ends_at) - Date.parse(booking.slot.starts_at)) / 60000;
   const text = [copy.success, teacher.name + ' · ' + goal, slot, zone, copy.outlineTitle,
     copy.phrases[booking.needs.goal], copy.outlinePace[booking.needs.level]].join('\n');
@@ -46,7 +47,7 @@ export default function BookingReceipt({booking, copy, locale, onRestart, onView
     {onRestart && <div className={trialStyles.trialChips}><button className={trialStyles.trialPrimary} onClick={copyBooking}><Copy size={16}/>{copy.share}</button>
       <button className={trialStyles.trialSecondary} aria-expanded={outlineOpen} onClick={() => setOutlineOpen(!outlineOpen)}>{copy.outline}</button>
       <button className={trialStyles.trialSecondary} onClick={onRestart}>{copy.again}</button>
-      <button className={trialStyles.trialSecondary} onClick={onViewBookings}>{copy.myBookings}</button></div>}
+      <Link className={trialStyles.trialSecondary} href={'/' + locale + '/bookings'}>{copy.myBookings}</Link></div>}
     {outlineOpen && <LessonPreview view="outline" needs={booking.needs} tutorName={teacher.name} copy={copy}/>}
     <div role="status">{share === 'copied' && copy.copied}</div>
     {share === 'manual' && <label className="[&_textarea]:block [&_textarea]:w-full [&_textarea]:h-[110px] [&_textarea]:[padding:8px] [&_textarea]:[border:1px_solid_var(--line)]">{copy.copyHelp}<textarea readOnly value={text} onFocus={event => event.currentTarget.select()}/></label>}

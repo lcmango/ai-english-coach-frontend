@@ -1,0 +1,51 @@
+.trial-chat-content {
+  padding: 8px clamp(17px, 3.4vw, 42px) 12px;
+}
+
+.trial-chat-footer {
+  padding: 0 clamp(17px, 3.4vw, 42px) 12px;
+}
+
+/* 桌面把高度分给页头和顾问卡片，只有卡片内容可以滚动。
+   步骤条与输入框是滚动区的兄弟节点，内容再长也不改变它们的位置。 */
+@media (min-width: 761px) and (min-height: 640px) {
+  .trial-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: clip;
+  }
+
+  .trial-main,
+  .trial-panel:not(.trial-panel-scroll) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .trial-page > header,
+  .trial-main > header,
+  .trial-panel > header,
+  .trial-chat-footer {
+    flex-shrink: 0;
+  }
+
+  .trial-panel-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .trial-scroll-target {
+    scroll-margin-top: 8px;
+  }
+}
+
+/* 窄屏或矮屏顺着页面滚动，跳到聊天内容时为吸顶导航留出位置。 */
+@media (max-width: 760px), (max-height: 639px) {
+  .trial-scroll-target {
+    scroll-margin-top: 112px;
+  }
+}

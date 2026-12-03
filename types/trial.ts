@@ -16,7 +16,9 @@ export type TrialDraft = {[K in keyof TrialNeeds]: TrialNeeds[K] | null};
 
 export type TrialBooking = {
   id: string;
-  status: 'confirmed';
+  status: 'confirmed' | 'cancelled';
+  cancellation_deadline: string;
+  cancelled_at: string | null;
   tutor: Tutor;
   slot: TrialSlot;
   needs: TrialNeeds;

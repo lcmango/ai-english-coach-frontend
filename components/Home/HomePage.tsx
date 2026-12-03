@@ -1,8 +1,9 @@
-import {brandStyles} from '@/components/ui/brandStyles';
+import {AccountSessionProvider} from '@/components/Account/AccountSession';
+import SiteHeader from '@/components/ui/SiteHeader';
 import {homeStyles} from './homeStyles';
 import Link from 'next/link';
 import {getMessages} from 'next-intl/server';
-import {ArrowDown, ArrowRight, AudioLines, BookOpen, Sparkles, Target} from 'lucide-react';
+import {ArrowDown, ArrowRight, AudioLines, Sparkles, Target} from 'lucide-react';
 import HeroBackdrop from './HeroBackdrop';
 import LessonDeck from './LessonDeck';
 import LessonDemo from './LessonDemo';
@@ -17,7 +18,8 @@ const benefitIcons = [Sparkles, Target, AudioLines];
 
 // 首屏先呈现教材价值和样例封面，师资缩略区通向下方的完整轮播。
 export default async function HomePage({locale}: {locale: string}) {
-  const {home: t, common, trial, account} = await getMessages() as AppMessages;
+  const messages = await getMessages() as AppMessages;
+  const {home: t, trial} = messages;
   const schema = {
     '@context': 'https://schema.org', '@type': 'WebPage', name: t.title,
     description: t.description, url: new URL('/' + locale, siteUrl).href,
@@ -25,26 +27,10 @@ export default async function HomePage({locale}: {locale: string}) {
   };
 
   return <HomeTutors>
-    <header className={homeStyles.shell + " " + "min-h-[74px] flex items-center gap-[clamp(32px,_6vw,_96px)] max-[720.01px]:min-h-[64px] max-[720.01px]:gap-4 max-[365.01px]:gap-[10px] max-[620.01px]:[&:has(.home-actions)]:grid max-[620.01px]:[&:has(.home-actions)]:[grid-template-columns:1fr_auto] max-[620.01px]:[&:has(.home-actions)]:gap-[8px_10px] max-[620.01px]:[&:has(.home-actions)]:py-3 max-[620.01px]:[&_.nav-links]:col-span-full max-[620.01px]:[&_.nav-links]:row-start-2 max-[620.01px]:[&_.nav-links]:gap-5"}>
-      <Link href={'/' + locale} className={brandStyles.brand}>
-        <span className={brandStyles.brandMark}><BookOpen size={22} strokeWidth={2} aria-hidden="true"/></span>
-        <span>{common.brand}</span>
-      </Link>
-      <nav className={`nav-links flex items-center gap-[clamp(20px,_4vw,_64px)] text-[15px] text-[#d3e8de]
-        [&_a:hover]:text-brand-mint max-[720.01px]:gap-3 max-[720.01px]:text-[12px] max-[365.01px]:gap-2
-        max-[365.01px]:text-[11px]`}>
-        <a href="#materials">{t.materials}</a>
-        <a href="#teachers">{t.teachers}</a>
-        <Link href={'/' + locale + '/account'}>{account.entry}</Link>
-      </nav>
-      <div className="home-actions ml-auto flex items-center gap-[10px] max-[620.01px]:col-start-2 max-[620.01px]:row-start-1">
-        <Link className={`[padding:8px_16px] rounded-full text-[#082d20] [background:var(--mint)] text-[14px] font-bold
-          whitespace-nowrap hover:bg-[#d1ffe8] max-[620.01px]:[padding:7px_12px] max-[620.01px]:text-[12px]`} href={'/' + locale + '/trial'}>{trial.entry}</Link>
-        <Link className={`hover:text-brand-mint ml-auto [padding:8px_16px] bg-[#a3f5cc12] rounded-full text-[13px]
-          whitespace-nowrap max-[720.01px]:px-[9px] max-[720.01px]:text-[12px]`} href={locale === 'zh' ? '/en' : '/zh'} lang={locale === 'zh' ? 'en' : 'zh-CN'}>{common.language}</Link>
-      </div>
-    </header>
-    <main>
+    <AccountSessionProvider>
+      <SiteHeader locale={locale} page="home" messages={messages}/>
+    </AccountSessionProvider>
+    <main className="home-content">
       <section className="relative isolate overflow-clip" aria-labelledby="hero-title">
         <HeroBackdrop/>
         <div className={homeStyles.shell + " " + "[padding:30px_0_0] max-[720.01px]:pt-6"}>

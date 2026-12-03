@@ -1,0 +1,74 @@
+'use client';
+
+import {useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {CalendarDays, ChevronDown, LogOut, Settings2} from 'lucide-react';
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
+import {useAccountSession} from './AccountSession';
+import type {AccountMessages} from '@/i18n/messages';
+import AccountAvatar from './AccountAvatar';
+
+export default function HeaderAccount({href, copy, current, signOutHref, bookingsLabel, bookingsHref, bookingsCurrent}: {
+  href: string;
+  copy: AccountMessages;
+  current: boolean;
+  signOutHref?: string;
+  bookingsLabel: string;
+  bookingsHref: string;
+  bookingsCurrent: boolean;
+}) {
+  const router = useRouter();
+  const {user, phase, busy, logout} = useAccountSession();
+  const [error, setError] = useState(false);
+
+  // 会话确认前保留位置，避免已登录用户刷新时闪现「登录」。
+  if (phase === 'checking') {
+    return <span aria-hidden="true" className="inline-block h-9 w-12"/>;
+  }
+
+  if (!user) {
+    if (current) return null;
+    return <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-3 text-sm hover:text-brand-mint" href={href}>
+      {phase === 'failed' ? copy.entry : copy.login}
+    </Link>;
+  }
+
+  // 旧账户可能缺少用户名，页头不公开展示邮箱或手机号。
+  const username = user.username?.trim() || copy.entry;
+
+  async function signOut() {
+    setError(false);
+    try {
+      await logout();
+      // 退出时离开可能展示私人预约的页面。
+      if (signOutHref) router.replace(signOutHref);
+    } catch {
+      setError(true);
+    }
+  }
+
+  return <DropdownMenu onOpenChange={open => {if (open) setError(false);}}>
+    <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-full bg-[#a3f5cc12] py-1 pl-1 pr-3 hover:text-brand-mint">
+      <AccountAvatar username={user.username}/>
+      <span className="max-w-28 truncate text-sm max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
+      <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" sideOffset={8} className="account-ui-dark w-52 rounded-xl border-border p-1.5">
+      <DropdownMenuItem asChild className="px-3 py-2">
+        <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.entry}</Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="px-3 py-2">
+        <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{bookingsLabel}</Link>
+      </DropdownMenuItem>
+      {/* 退出请求期间保留菜单，失败提示放在操作旁边。 */}
+      <DropdownMenuItem disabled={busy} className="px-3 py-2" onSelect={event => {
+        event.preventDefault();
+        void signOut();
+      }}>
+        <LogOut aria-hidden="true"/>{busy ? copy.busy : copy.logout}
+      </DropdownMenuItem>
+      {error && <p role="alert" className="px-3 py-2 text-xs text-destructive">{copy.unavailable}</p>}
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}

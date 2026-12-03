@@ -1,15 +1,18 @@
 'use client';
 
+import AccountAvatar from './AccountAvatar';
 import Link from 'next/link';
-import {type FormEvent, useEffect, useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {type FormEvent, useCallback, useEffect, useId, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import type {AccountMessages} from '@/i18n/messages';
-import {useAuthStore} from '@/stores/authStore';
+import {AccountSessionProvider, useAccountSession} from './AccountSession';
 import type {ContactInput} from '@/types/auth';
 
-const field = 'mt-1 w-full rounded-xl border border-[#c9ded0] bg-white dark:border-emerald-800 dark:bg-emerald-950 px-3 py-2.5 text-base focus-visible:outline-[#16704c]';
-const primary = 'rounded-full bg-[#176846] px-5 py-2.5 font-semibold text-white hover:bg-[#104b32] disabled:opacity-60';
-const secondary = 'rounded-full border border-[#bdd6c6] px-4 py-2 font-medium hover:bg-[#edf5ed] dark:border-emerald-800 dark:hover:bg-emerald-950 disabled:opacity-60';
+import {Button} from '@/components/ui/button';
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
 
 // 两种表单使用相同字段名，在提交时读取并去掉联系方式两端的空白。
 function contactFrom(form: FormData): ContactInput {
@@ -19,32 +22,59 @@ function contactFrom(form: FormData): ContactInput {
 // 联系方式类型决定输入控件、自动填充提示和长度限制。
 function ContactFields({copy, initial}: {copy: AccountMessages; initial?: ContactInput}) {
   const [kind, setKind] = useState<ContactInput['kind']>(initial?.kind ?? 'email');
-  return <fieldset className="grid gap-2">
-    <legend className="mb-2 font-medium">{copy.contact}</legend>
-    {/* 自定义选项按钮负责切换字段，隐藏字段保留原有 FormData 接口。 */}
+  const id = useId();
+
+  return <fieldset className="grid gap-3">
+    <legend className="mb-2 text-sm font-semibold">{copy.contact}</legend>
+    {/* 两种联系方式共用现有 FormData 字段，切换时重建对应输入框。 */}
     <input type="hidden" name="contactKind" value={kind}/>
-    <div className="flex flex-wrap gap-2" role="group" aria-label={copy.contact}>
-      {(['email', 'phone'] as const).map(option => <button type="button" key={option}
-        aria-pressed={kind === option} className={secondary + ' aria-pressed:border-emerald-700 aria-pressed:bg-emerald-100 dark:aria-pressed:border-emerald-400 dark:aria-pressed:bg-emerald-900'}
-        onClick={() => setKind(option)}>{copy[option]}</button>)}
+    <div className="flex w-fit gap-1 rounded-lg bg-muted p-1" role="group" aria-label={copy.contact}>
+      {(['email', 'phone'] as const).map(option => <Button type="button" key={option} size="sm"
+        variant={kind === option ? 'outline' : 'ghost'} aria-pressed={kind === option}
+        onClick={() => setKind(option)}>{copy[option]}</Button>)}
     </div>
-    <label className="block text-sm font-medium">{kind === 'phone' ? copy.phone : copy.email}
-      <input key={kind} className={field} type={kind === 'phone' ? 'tel' : 'email'} name="contactValue"
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{copy[kind]}</Label>
+      <Input key={kind} id={id} type={kind === 'phone' ? 'tel' : 'email'} name="contactValue"
+        className="h-11" aria-describedby={id + '-hint'}
         autoComplete={kind === 'phone' ? 'tel' : 'email'} maxLength={kind === 'phone' ? 24 : 254} required
         defaultValue={kind === initial?.kind ? initial.value : ''}/>
-    </label>
-    <p className="text-sm text-[#4e6b60] dark:text-emerald-100/75">{copy.contactHint}</p>
+      <p id={id + '-hint'} className="text-sm text-muted-foreground">{copy.contactHint}</p>
+    </div>
   </fieldset>;
 }
 
-export default function StudentAccount({copy, locale, onAuthenticated}: {
-  copy: AccountMessages; locale: string; onAuthenticated?: () => void;
-}) {
-  const {user, phase, busy, retrySession, login, register, updateContact, logout} = useAuthStore();
+type Props = {copy: AccountMessages; locale: string; onAuthenticated?: () => void};
+
+export default function StudentAccount(props: Props) {
+  // 试听已收到 401 才挂载表单，独立查询当前会话，避免使用早先缓存的登录状态。
+  if (props.onAuthenticated) {
+    return <EmbeddedAccount {...props} onAuthenticated={props.onAuthenticated}/>;
+  }
+  return <AccountForm {...props}/>;
+}
+
+function EmbeddedAccount(props: Props & {onAuthenticated: () => void}) {
+  const {retrySession} = useAccountSession();
+  const {onAuthenticated} = props;
+  const continueTrial = useCallback(() => {
+    // 表单用独立会话确认登录，再刷新页头并回到原预约步骤。
+    retrySession();
+    onAuthenticated();
+  }, [onAuthenticated, retrySession]);
+
+  return <AccountSessionProvider><AccountForm {...props} onAuthenticated={continueTrial}/></AccountSessionProvider>;
+}
+
+function AccountForm({copy, locale, onAuthenticated}: Props) {
+  const router = useRouter();
+  const {user, phase, busy, retrySession, login, register, updateContact, logout} = useAccountSession();
   // 表单模式和提示文案只影响当前界面的呈现。
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [returningHome, setReturningHome] = useState(false);
+  const id = useId();
 
   // 嵌入预约时，已有会话、密码登录和新注册都回到预约流程。
   useEffect(() => {
@@ -76,6 +106,12 @@ export default function StudentAccount({copy, locale, onAuthenticated}: {
       } else {
         await login(String(form.get('identifier') ?? ''), password);
       }
+
+      // 独立表单提交成功后回到当前语言的首页，试听内嵌表单继续走预约回调。
+      if (!onAuthenticated) {
+        setReturningHome(true);
+        router.replace('/' + locale);
+      }
     }, mode === 'login');
   }
 
@@ -88,57 +124,96 @@ export default function StudentAccount({copy, locale, onAuthenticated}: {
     });
   }
 
-  return <section className={onAuthenticated ? 'rounded-2xl border border-emerald-200 p-4 dark:border-emerald-800' :
-    'mt-7 rounded-3xl border border-[#d9e8dc] bg-white p-5 shadow-sm sm:p-8 dark:border-emerald-900 dark:bg-[#102a24]'}>
-    {/* 会话确认后才显示账户表单，避免刷新时先看到登录入口。 */}
-    {(phase === 'checking' || (onAuthenticated && user)) && <p role="status">{copy.loading}</p>}
-    {phase === 'failed' && <div className="grid gap-4">
-      <p role="alert">{copy.unavailable}</p>
-      <button type="button" className={secondary} onClick={retrySession}>{copy.retry}</button>
-    </div>}
-    {phase === 'ready' && !(onAuthenticated && user) && (user ? <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold">{user.username ?? user.email ?? user.phone ?? copy.entry}</h2>
-        <button type="button" className={secondary} disabled={busy} onClick={() => void act(async () => {
-          await logout();
-          setMode('login');
-        })}>{copy.logout}</button>
-      </div>
-      {user.contact && <p className="mt-2 break-all text-sm text-[#4e6b60] dark:text-emerald-100/75">
-        {user.contact.value} · {user.contact.verified ? copy.verified : copy.unverified}
-      </p>}
-      <form className="mt-5" onSubmit={submitContact}>
-        <fieldset disabled={busy} className="grid gap-4">
-          <ContactFields key={user.contact?.kind + ':' + user.contact?.value} initial={user.contact} copy={copy}/>
-          <button className={primary} type="submit">{busy ? copy.busy : copy.save}</button>
-        </fieldset>
-      </form>
-      <Link className="mt-5 inline-block font-medium text-[#176846] dark:text-emerald-300 hover:underline" href={'/' + locale + '/trial'}>{copy.trial}</Link>
-    </> : <>
-      <div className="mb-5 flex flex-wrap gap-2">
-        {(['login', 'register'] as const).map(item => <button key={item} type="button" aria-pressed={item === mode}
-          disabled={busy} className={item === mode ? primary : secondary}
-          onClick={() => {setMode(item); setError('');}}>{copy[item]}</button>)}
-      </div>
+  const theme = onAuthenticated ? 'account-ui account-form' : '';
+  const feedback = <>
+    {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
+    {notice && <p className="text-sm text-primary" role="status">{notice}</p>}
+  </>;
+
+  // 独立入口展示完整页面，试听内嵌表单沿用外层预约标题。
+  if (returningHome || phase !== 'ready' || (onAuthenticated && user)) {
+    return <Card className={theme + " rounded-2xl border-border shadow-none"}>
+      <CardContent className="grid gap-3 text-sm">
+        {phase === 'failed' ? <>
+          <p role="alert">{copy.unavailable}</p>
+          <Button className="w-fit" variant="outline" onClick={retrySession}>{copy.retry}</Button>
+        </> : <p role="status" className="text-muted-foreground">{copy.loading}</p>}
+      </CardContent>
+    </Card>;
+  }
+
+  if (user) {
+    return <section className="mx-auto grid w-full max-w-2xl gap-6 text-foreground" aria-labelledby={id + '-title'}>
+      <h1 id={id + '-title'} className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
+      <Card className="rounded-2xl border-border py-5 shadow-none">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <AccountAvatar username={user.username}/>
+            <h2 className="min-w-0 break-all text-lg font-semibold">{user.username?.trim() || copy.entry}</h2>
+          </div>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void act(async () => {
+            await logout();
+            setMode('login');
+          })}>{copy.logout}</Button>
+        </CardContent>
+      </Card>
+      <Card className="rounded-2xl border-border shadow-none">
+        <CardContent className="grid gap-5">
+          {user.contact && <p className="break-all text-sm text-muted-foreground">
+            {user.contact.verified ? copy.verified : copy.unverified}
+          </p>}
+          <form onSubmit={submitContact}>
+            <fieldset disabled={busy} className="grid gap-5">
+              <ContactFields key={user.contact?.kind + ':' + user.contact?.value} initial={user.contact} copy={copy}/>
+              <Button type="submit" className="w-fit rounded-full">{busy ? copy.busy : copy.save}</Button>
+            </fieldset>
+          </form>
+          {feedback}
+        </CardContent>
+      </Card>
+      <Button asChild variant="link" className="w-fit px-0">
+        <Link href={'/' + locale + '/trial'}>{copy.trial}</Link>
+      </Button>
+    </section>;
+  }
+
+  const isRegister = mode === 'register';
+
+  return <Card className={theme + " mx-auto w-full max-w-md gap-6 rounded-[22px] border-border py-7 shadow-none sm:py-8"}>
+    {(!onAuthenticated || isRegister) && <CardHeader className="gap-2">
+      <CardTitle className="text-3xl tracking-tight">
+        {onAuthenticated ? <h4>{copy[mode]}</h4> : <h1>{copy[mode]}</h1>}
+      </CardTitle>
+      {!onAuthenticated && <CardDescription>{copy.subtitle}</CardDescription>}
+    </CardHeader>}
+    <CardContent>
       <form key={mode} onSubmit={submitAuth}>
-        <fieldset disabled={busy} className="grid gap-4">
-          <label className="block text-sm font-medium">{mode === 'register' ? copy.username : copy.identifier}
-            <input className={field} name={mode === 'register' ? 'username' : 'identifier'}
-              autoComplete="username" autoCapitalize="none" required maxLength={mode === 'register' ? 32 : 254}
-              minLength={mode === 'register' ? 3 : undefined}/>
-          </label>
-          <label className="block text-sm font-medium">{copy.password}
-            <input className={field} name="password" type="password" required maxLength={128}
-              minLength={mode === 'register' ? 12 : undefined}
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}/>
-          </label>
-          {mode === 'register' && <><p className="-mt-2 text-sm text-[#4e6b60] dark:text-emerald-100/75">{copy.passwordHint}</p>
-            <ContactFields copy={copy}/></>}
-          <button type="submit" className={primary}>{busy ? copy.busy : copy[mode]}</button>
+        <fieldset disabled={busy} className="grid gap-5">
+          <div className="grid gap-2">
+            <Label htmlFor={id + '-identity'}>{isRegister ? copy.username : copy.identifier}</Label>
+            <Input id={id + '-identity'} className="h-11" name={isRegister ? 'username' : 'identifier'}
+              autoComplete="username" autoCapitalize="none" required maxLength={isRegister ? 32 : 254}
+              minLength={isRegister ? 3 : undefined}/>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={id + '-password'}>{copy.password}</Label>
+            <Input id={id + '-password'} className="h-11" name="password" type="password" required maxLength={128}
+              minLength={isRegister ? 12 : undefined} aria-describedby={isRegister ? id + '-password-hint' : undefined}
+              autoComplete={isRegister ? 'new-password' : 'current-password'}/>
+            {isRegister && <p id={id + '-password-hint'} className="text-sm text-muted-foreground">{copy.passwordHint}</p>}
+          </div>
+          {isRegister && <ContactFields copy={copy}/>}
+          {feedback}
+          <Button type="submit" className="h-11 w-full rounded-full">{busy ? copy.busy : copy[mode]}</Button>
         </fieldset>
       </form>
-    </>)}
-    {error && <p className="mt-4 text-sm text-red-800 dark:text-red-300" role="alert">{error}</p>}
-    {notice && <p className="mt-4 text-sm text-[#176846] dark:text-emerald-300" role="status">{notice}</p>}
-  </section>;
+      <div className="mt-4 flex flex-wrap items-center justify-center text-sm text-muted-foreground">
+        {isRegister ? copy.alreadyRegistered : copy.noAccount}
+        <Button type="button" variant="link" disabled={busy} className="h-auto px-2 py-1"
+          onClick={() => {setMode(isRegister ? 'login' : 'register'); setError('');}}>
+          {isRegister ? copy.login : copy.register}
+        </Button>
+      </div>
+    </CardContent>
+  </Card>;
 }

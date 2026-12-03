@@ -268,3 +268,14 @@
   .deck-card[data-depth="0"], .loading::after { animation: none; }
   .teacher-card, .teacher-card::before, .teacher-dots button::after { transition: none !important; }
 }
+
+/* 栏目链接跳转时为吸顶导航预留空间，窄屏包含导航第二行。 */
+.home-content :is(#hero-title, #materials, #teachers) {
+  scroll-margin-top: 90px;
+}
+
+@media (max-width: 760px) {
+  .home-content :is(#hero-title, #materials, #teachers) {
+    scroll-margin-top: 112px;
+  }
+}
