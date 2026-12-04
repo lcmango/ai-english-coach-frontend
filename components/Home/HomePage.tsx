@@ -1,5 +1,5 @@
 import {AccountSessionProvider} from '@/components/Account/AccountSession';
-import SiteHeader from '@/components/ui/SiteHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
 import {homeStyles} from './homeStyles';
 import Link from 'next/link';
 import {getMessages} from 'next-intl/server';

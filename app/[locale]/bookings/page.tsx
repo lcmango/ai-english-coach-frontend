@@ -3,7 +3,7 @@ import {getMessages, setRequestLocale} from 'next-intl/server';
 import {AccountSessionProvider} from '@/components/Account/AccountSession';
 import MyBookings from '@/components/Trial/MyBookings';
 import {trialStyles} from '@/components/Trial/trialStyles';
-import SiteHeader from '@/components/ui/SiteHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
 import type {AppMessages} from '@/i18n/messages';
 
 type Props = {params: Promise<{locale: string}>};

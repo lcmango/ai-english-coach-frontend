@@ -1,9 +1,16 @@
+import type {Metadata} from 'next';
 import {hasLocale} from 'next-intl';
 import {setRequestLocale} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import type {ReactNode} from 'react';
 import {routing} from '@/i18n/routing';
 import '../globals.css';
+
+export const metadata: Metadata = {
+  title: {default: 'Popcorn', template: 'Popcorn · %s'},
+  // 从页眉的 /logo.png 裁掉外圈透明留白，让图案在固定大小的浏览器标签页里更容易辨认。
+  icons: {icon: {url: '/popcorn-favicon.png', type: 'image/png', sizes: '64x64'}},
+};
 
 // 构建时预生成两种语言的首页。
 export function generateStaticParams() {

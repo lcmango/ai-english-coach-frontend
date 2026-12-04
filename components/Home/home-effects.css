@@ -65,7 +65,7 @@
   z-index: -1;
   inset: auto 0 0;
   height: clamp(145px, 15vw, 270px);
-  background: url('/images/earth-horizon.webp') center 35% / 112% auto no-repeat;
+  /* background: url('/images/earth-horizon.webp') center 35% / 112% auto no-repeat; */
   mask-image: linear-gradient(to bottom, transparent, #000 38%);
   pointer-events: none;
 }

@@ -11,7 +11,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   const t = await getTranslations({locale, namespace: 'home'});
   return {
     metadataBase: siteUrl,
-    title: t('title'), description: t('description'),
+    title: {absolute: 'Popcorn'}, description: t('description'),
     alternates: {canonical: '/' + locale, languages},
     openGraph: {type: 'website', url: '/' + locale, title: t('title'), description: t('description'), locale: locale === 'zh' ? 'zh_CN' : 'en'},
     robots: publicUrl ? undefined : {index: false, follow: false}

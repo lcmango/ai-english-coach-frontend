@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {BookOpen} from 'lucide-react';
+import Image from 'next/image';
 import HeaderAccount from '@/components/Account/HeaderAccount';
 import type {AppMessages} from '@/i18n/messages';
 import {brandStyles} from './brandStyles';
@@ -18,7 +18,7 @@ export default function SiteHeader({locale, page, messages}: {
   return <header className="sticky top-0 z-40 bg-[#061a17]/95 text-[#f1fcf5] backdrop-blur-md">
     <div className={brandStyles.shell + ' flex min-h-[74px] items-center gap-2.5 max-[720px]:min-h-16 max-[760px]:grid max-[760px]:grid-cols-[minmax(0,1fr)_auto] max-[760px]:gap-y-2 max-[760px]:py-2'}>
       <Link href={homeHref} className={brandStyles.brand}>
-        <span className={brandStyles.brandMark}><BookOpen size={22} strokeWidth={2} aria-hidden="true"/></span>
+        <Image src="/logo.png" alt="" width={56} height={56} sizes="(max-width: 720px) 44px, 56px" className={brandStyles.brandMark}/>
         <span>{common.brand}</span>
       </Link>
       {/* 内页的栏目链接回到首页对应位置，切换语言则保留当前页面。 */}

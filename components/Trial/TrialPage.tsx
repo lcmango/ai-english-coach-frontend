@@ -1,4 +1,4 @@
-import SiteHeader from '@/components/ui/SiteHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
 import {AccountSessionProvider} from '@/components/Account/AccountSession';
 import {trialStyles} from './trialStyles';
 import {getMessages} from 'next-intl/server';

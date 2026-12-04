@@ -1,4 +1,4 @@
-import {brandStyles} from '@/components/ui/brandStyles';
+import {brandStyles} from '@/components/layout/brandStyles';
 
 // 首页布局、教材生成区和师资轮播共用的 Tailwind 样式。
 export const homeStyles = {

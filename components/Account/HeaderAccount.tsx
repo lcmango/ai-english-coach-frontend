@@ -55,14 +55,14 @@ export default function HeaderAccount({href, copy, current, signOutHref, booking
       <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" sideOffset={8} className="account-ui-dark w-52 rounded-xl border-border p-1.5">
-      <DropdownMenuItem asChild className="px-3 py-2">
+      <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.entry}</Link>
       </DropdownMenuItem>
-      <DropdownMenuItem asChild className="px-3 py-2">
+      <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{bookingsLabel}</Link>
       </DropdownMenuItem>
       {/* 退出请求期间保留菜单，失败提示放在操作旁边。 */}
-      <DropdownMenuItem disabled={busy} className="px-3 py-2" onSelect={event => {
+      <DropdownMenuItem disabled={busy} className="cursor-pointer px-3 py-2" onSelect={event => {
         event.preventDefault();
         void signOut();
       }}>

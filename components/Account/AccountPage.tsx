@@ -1,6 +1,6 @@
 import {getMessages} from 'next-intl/server';
 import type {AppMessages} from '@/i18n/messages';
-import SiteHeader from '@/components/ui/SiteHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
 import {AccountSessionProvider} from './AccountSession';
 import StudentAccount from './StudentAccount';
 
