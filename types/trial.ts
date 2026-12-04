@@ -4,6 +4,8 @@ export type Tutor = {
   name: string;
   avatar_url: string | null;
   bio: string | null;
+  // 旧接口可能省略此字段；只有老师资料附带实际录音地址时才提供试听。
+  intro_audio_url?: string | null;
   specialties: string[];
 };
 

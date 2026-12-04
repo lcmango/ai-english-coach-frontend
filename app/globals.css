@@ -1,47 +1,73 @@
 @import "tailwindcss";
 @import "../components/Account/account-theme.css";
 
-/* 品牌色提供给 Tailwind 工具类和保留的动效样式。 */
-@theme {
-  --color-brand-mint: #a5f7cc;
-  --color-brand-mint-strong: #74e7b2;
-  --color-brand-muted: #b0c9bf;
+/* Tailwind 深色变体与原生表单使用同一个主题，未手动选择时跟随系统。 */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme]), html:not([data-theme]) *) {
+      @slot;
+    }
+  }
 }
 
-/* Popcorn首页的颜色和交互底色。大面积使用墨绿，薄荷色用于高亮。 */
+/* 颜色由根节点统一提供，跨页面和挂在 body 的弹层都能继承。 */
+@theme inline {
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-muted: var(--muted);
+  --color-brand-action: var(--brand-action);
+  --color-brand-action-hover: var(--brand-action-hover);
+  --color-brand-on-action: var(--brand-on-action);
+  --color-brand-soft: var(--surface-soft);
+  --color-brand-selected: var(--surface-selected);
+  --color-brand-panel: var(--surface);
+  --color-brand-line: var(--line);
+  --color-status-success: var(--success);
+  --color-status-success-bg: var(--success-bg);
+}
+
 @layer base {
   :root {
-    color-scheme: dark;
-    --base: #061a17;
-    --ink: #f1fcf5;
-    --muted: var(--color-brand-muted);
-    --mint: var(--color-brand-mint);
-    --mint-strong: var(--color-brand-mint-strong);
-    --glass: #0f342bbd;
+    color-scheme: light;
+    /* 墙面、卡片和文字使用中性色，淡黄集中在主操作上。 */
+    --base: light-dark(#faf9f6, #191919);
+    --ink: light-dark(#252523, #f2f1ee);
+    --muted: light-dark(#615f59, #b7b5af);
+    --surface: light-dark(#fffefa, #222222);
+    --surface-soft: light-dark(#f1efea, #2d2d2c);
+    --surface-selected: light-dark(#e8e5de, #3b3b39);
+    --line: light-dark(#dedbd3, #40403e);
+    --brand-accent: light-dark(#5f501d, #e9d694);
+    --brand-action: light-dark(#f6df92, #e9d694);
+    --brand-action-hover: light-dark(#efd277, #f3e2a9);
+    --brand-on-action: light-dark(#2c2618, #262215);
+    --brand-shadow: light-dark(#24221e12, #0004);
+    --success: light-dark(#255d42, #a3e2bc);
+    --success-bg: light-dark(#e2f2e7, #223e30);
+    --danger: light-dark(#a52e38, #fca5a5);
   }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) { color-scheme: dark; }
+  }
+
+  :root[data-theme="dark"] { color-scheme: dark; }
+
   html { scroll-behavior: smooth; }
   body { margin: 0; color: var(--ink); background: var(--base); font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
   a, button { -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
   button:disabled { cursor: wait; opacity: .7; }
-  :focus-visible, input:focus-visible + span { outline: 2px solid var(--mint); outline-offset: 4px; }
+  :focus-visible, input:focus-visible + span { outline: 2px solid var(--brand-accent); outline-offset: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
 
-/* 预约与账户任务共用浅绿页面底色，品牌导航仍沿用首页墨绿。 */
 .booking-surface {
-  background: radial-gradient(ellipse at 86% 6%, #d6eddd, transparent 48rem), #f1f5ef;
-  color: #13392d;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  .booking-surface {
-    background: var(--base);
-    color: var(--ink);
-    color-scheme: dark;
-  }
+  background: var(--base);
 }

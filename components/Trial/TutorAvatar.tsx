@@ -6,7 +6,7 @@ import type {Tutor} from '@/types/trial';
 export default function TutorAvatar({tutor}: {tutor: Tutor}) {
   return tutor.avatar_url
     ? <img src={tutor.avatar_url} alt="" className={trialStyles.trialAvatar + ' object-cover'} referrerPolicy="no-referrer"/>
-    : <span className={trialStyles.trialAvatar + ' grid place-items-center bg-emerald-100 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100'}>
+    : <span className={trialStyles.trialAvatar + ' grid place-items-center bg-brand-selected text-brand-accent '}>
       <UserRound size={23} aria-hidden="true"/>
     </span>;
 }

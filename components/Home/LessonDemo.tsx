@@ -1,50 +1,98 @@
 'use client';
 
-import {homeStyles} from './homeStyles';
-import {useEffect, useState} from 'react';
-import {BookOpen, Sparkles} from 'lucide-react';
+import {useId, useState, type FormEvent} from 'react';
+import {ArrowRight, FileText} from 'lucide-react';
+import {useAccountSession} from '@/components/Account/AccountSession';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {Select} from '@/components/ui/select';
 import type {HomeMessages} from '@/i18n/messages';
 
-type Copy = Pick<HomeMessages, 'demo' | 'demoText' | 'options' | 'lessons' | 'exercises' | 'generate' | 'generating' | 'preview'>;
+type Copy = HomeMessages['lessonBuilder'];
 
-// 教材生成演示使用本地样例。选择当前场景后，点击按钮更新预览。
+const fieldNames = ['audience', 'level', 'goal', 'topic'] as const;
+type Field = typeof fieldNames[number];
+
 export default function LessonDemo({copy}: {copy: Copy}) {
-  const [selected, setSelected] = useState(0);
-  const [result, setResult] = useState(0);
-  const [pending, setPending] = useState(false);
+  const {phase, user} = useAccountSession();
+  const id = useId();
+  const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState<Field[]>([]);
 
-  // 播放短暂的生成反馈，切换语言或离开页面时清除计时器。
-  useEffect(() => {
-    if (!pending) return;
-    const timer = window.setTimeout(() => {setResult(selected); setPending(false);}, 850);
-    return () => window.clearTimeout(timer);
-  }, [pending, selected]);
+  function clearFeedback(field: Field) {
+    setSubmitted(false);
+    setErrors(current => current.filter(error => error !== field));
+  }
 
-  return <section id="materials" className={`rounded-[28px] grid [grid-template-columns:minmax(0,_1fr)_minmax(0,_1fr)]
-    items-start gap-[20px_42px] [padding:clamp(24px,_4.4vw,_60px)]
-    [background:radial-gradient(ellipse_at_75%_0%,_#26614a60,_transparent_65%),_#0e2a22]
-    [&_h2]:[margin:8px_0] [&_h2]:text-[clamp(27px,_3.6vw,_52px)] [&_h2]:leading-[1.08] [&_h2]:font-[730]
-    [&_h2]:tracking-[-.035em] max-[720.01px]:grid-cols-1`} aria-labelledby="demo-title">
-    <div>
-      <span className="grid place-items-center w-10 h-10 mb-[13px] rounded-[13px] bg-[#90ffc622] text-brand-mint"><Sparkles size={22} aria-hidden="true"/></span>
-      <h2 id="demo-title">{copy.demo}</h2>
-      <p className={homeStyles.sub}>{copy.demoText}</p>
-      <fieldset disabled={pending} className={`flex flex-wrap gap-2 mt-5 [&_span]:block [&_span]:[padding:7px_13px] [&_span]:rounded-full
-        [&_span]:bg-[#a3f5cc11] [&_span]:text-[#c0ddd0] [&_span]:cursor-pointer [&_span]:text-[13px]
-        [&_input:checked+span]:bg-[#a3f5cc34] [&_input:checked+span]:text-brand-mint`}>
-        <legend className="sr-only">{copy.demoText}</legend>
-        {copy.options.map((label, index) => <label key={label}>
-          <input className="sr-only" type="radio" name="scenario" checked={selected === index} onChange={() => setSelected(index)}/>
-          <span>{label}</span>
-        </label>)}
-      </fieldset>
+  // Radix 下拉会将选值放入 FormData，和文本框统一检查，错误定位到可见控件。
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const missing = fieldNames.filter(field => !String(data.get(field) ?? '').trim());
+    setErrors(missing);
+    setSubmitted(missing.length === 0);
+    if (missing.length) document.getElementById(id + '-' + missing[0])?.focus();
+  }
+
+  function fieldProps(name: Field) {
+    const fieldId = id + '-' + name;
+    const invalid = errors.includes(name);
+    return {id: fieldId, name, required: true, 'aria-invalid': invalid,
+      'aria-describedby': invalid ? fieldId + '-error' : undefined};
+  }
+
+  function fieldError(name: Field) {
+    return errors.includes(name) && <p id={id + '-' + name + '-error'} className="text-sm text-destructive">{copy.required}</p>;
+  }
+
+  // 与首页导航共享当前会话，只在已确认没有会话时提示登录下载。
+  const downloadNote = user ? copy.downloadSignedIn : phase === 'ready' ? copy.downloadSignedOut : null;
+
+  return <section id="materials" className="grid items-start gap-x-[clamp(32px,6vw,88px)] gap-y-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+    aria-labelledby="materials-title">
+    <div className="lg:pt-5">
+      <h2 id="materials-title" className="text-balance text-[clamp(30px,3.6vw,50px)] font-bold leading-tight tracking-tight">{copy.title}</h2>
+      <p className="mt-3 max-w-[39ch] text-pretty leading-relaxed text-brand-muted">{copy.description}</p>
+      {downloadNote && <p className="mt-5 flex items-start gap-2 text-sm text-brand-muted">
+        <FileText size={16} className="mt-0.5 shrink-0" aria-hidden="true"/>{downloadNote}
+      </p>}
     </div>
-    <div>
-      <div className={"relative overflow-hidden flex gap-[14px] items-center min-h-[125px] mb-[14px] [padding:17px] rounded-[16px] bg-[#071f19] [&_svg]:flex-none [&_svg]:text-brand-mint [&_span]:text-brand-muted [&_span]:text-[13px] [&_p]:text-brand-muted [&_p]:text-[13px] [&_h3]:[margin:4px_0] [&_h3]:font-[680]" +  (pending ? ' loading' : '')} role="status">
-        <BookOpen size={21} aria-hidden="true"/>
-        {pending ? <p>{copy.generating}</p> : <div><span>{copy.preview}</span><h3>{copy.lessons[result]}</h3><p>{copy.exercises[result]}</p></div>}
+
+    {/* 接口接入前只反馈表单状态，已输入的内容继续留在页面中。 */}
+    <form className="grid min-w-0 gap-5 rounded-2xl bg-brand-soft p-[clamp(18px,3vw,36px)]" noValidate onSubmit={submit}>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <Label htmlFor={id + '-audience'}>{copy.audienceLabel}</Label>
+          <Select id={id + '-audience'} name="audience" placeholder={copy.chooseAudience} options={copy.audiences}
+            className="h-11" required invalid={errors.includes('audience')}
+            describedBy={fieldProps('audience')['aria-describedby']} onValueChange={() => clearFeedback('audience')}/>
+          {fieldError('audience')}
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor={id + '-level'}>{copy.levelLabel}</Label>
+          <Select id={id + '-level'} name="level" placeholder={copy.chooseLevel} options={copy.levels}
+            className="h-11" required invalid={errors.includes('level')}
+            describedBy={fieldProps('level')['aria-describedby']} onValueChange={() => clearFeedback('level')}/>
+          {fieldError('level')}
+        </div>
       </div>
-      <button type="button" className={homeStyles.primary} disabled={pending} onClick={() => setPending(true)}>{copy.generate}<Sparkles size={17} aria-hidden="true"/></button>
-    </div>
+      <div className="grid gap-2">
+        <Label htmlFor={id + '-goal'}>{copy.goalLabel}</Label>
+        <Input {...fieldProps('goal')} className="h-11 bg-background" placeholder={copy.goalPlaceholder}
+          maxLength={160} onChange={() => clearFeedback('goal')}/>
+        {fieldError('goal')}
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor={id + '-topic'}>{copy.topicLabel}</Label>
+        <Input {...fieldProps('topic')} className="h-11 bg-background" placeholder={copy.topicPlaceholder}
+          maxLength={160} onChange={() => clearFeedback('topic')}/>
+        {fieldError('topic')}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="lg" className="h-11 font-semibold">{copy.generate}<ArrowRight size={16} aria-hidden="true"/></Button>
+        {submitted && <p role="status" className="text-sm text-brand-muted">{copy.previewNote}</p>}
+      </div>
+    </form>
   </section>;
 }

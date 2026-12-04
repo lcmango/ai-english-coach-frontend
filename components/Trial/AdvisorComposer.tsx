@@ -53,17 +53,17 @@ export default function AdvisorComposer({copy, locale, onSend}: {copy: TrialCopy
     setDraft('');
   }
 
-  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:8px_11px] bg-[#fafcf8] dark:bg-emerald-950
-    [border:1px_solid_var(--line)] rounded-[16px] focus-within:[border-color:#5b9675] [&_textarea]:w-full
+  return <form className={`grid [grid-template-columns:1fr_auto] items-end gap-[7px] [padding:8px_11px] bg-brand-soft
+    [border:1px_solid_var(--line)] rounded-[16px] focus-within:[border-color:var(--brand-accent)] [&_textarea]:w-full
     [&_textarea]:min-w-0 [&_textarea]:outline-none [&_textarea]:[padding:4px] [&_textarea]:resize-none
-    [&_textarea]:text-[15px] [&_textarea]:text-[color:var(--forest)] [&>div]:flex [&>div]:items-center
+    [&_textarea]:text-[15px] [&_textarea]:text-[color:var(--ink)] [&>div]:flex [&>div]:items-center
     [&>div]:gap-[7px] [&>p]:col-span-full [&>p]:text-[12px]`} onSubmit={event => {event.preventDefault(); submit();}}>
     <textarea maxLength={500} rows={2} aria-label={copy.input} placeholder={copy.input} value={draft} onChange={event => setDraft(event.target.value)}
       onKeyDown={event => {
         // 输入法选词时的回车交给输入法处理；Shift+Enter 保留换行。
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {event.preventDefault(); submit();}
       }}/>
-    <div>{voiceAvailable && <button className="grid place-items-center min-w-[30px] h-[34px] text-[color:var(--green)] [&[aria-pressed=true]]:bg-[#dcf4e3] dark:[&[aria-pressed=true]]:bg-emerald-900 [&[aria-pressed=true]]:rounded-full" type="button" aria-label={listening ? copy.micStop : copy.mic} aria-pressed={listening} onClick={toggleVoice}>
+    <div>{voiceAvailable && <button className="grid place-items-center min-w-[30px] h-[34px] text-[color:var(--brand-accent)] [&[aria-pressed=true]]:bg-brand-selected [&[aria-pressed=true]]:rounded-full" type="button" aria-label={listening ? copy.micStop : copy.mic} aria-pressed={listening} onClick={toggleVoice}>
       {listening ? <MicOff size={18}/> : <Mic size={18}/>}</button>}
       <button className={trialStyles.trialPrimary} disabled={!draft.trim()}>{copy.send}<ArrowUp size={16}/></button></div>
     {voiceError && <p role="status">{copy.micError}</p>}

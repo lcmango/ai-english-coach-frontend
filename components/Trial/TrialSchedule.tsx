@@ -54,19 +54,19 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
   return <section className={`[&_h3]:flex [&_h3]:items-center [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold
     [&_h3]:[margin:12px_0_4px] [&_h3]:gap-2 [&_fieldset]:[margin-block:16px] [&_legend]:font-[650]
     [&_legend]:text-[14px] [&_legend]:[margin-block:5px]
-    [&_button[aria-pressed=true]]:[background:var(--green)] [&_button[aria-pressed=true]]:text-white dark:[&_button[aria-pressed=true]]:text-emerald-950
+    [&_button[aria-pressed=true]]:bg-brand-action [&_button[aria-pressed=true]]:text-brand-on-action
     [&_button[aria-pressed=true]]:font-[650] [&_.trial-times]:self-start [&_.trial-times]:grid
     [&_.trial-times]:gap-[5px] [&_.trial-times]:[margin:0]`}>
     <h3><CalendarDays size={20}/>{copy.schedule}</h3>
     <p className={trialStyles.trialMuted}>{copy.scheduleNote} · {copy.zone} {zone}</p>
-    <fieldset><legend>{copy.quick}</legend><div className={`flex flex-wrap gap-2 [&_button]:[padding:9px_15px] [&_button]:bg-[#eff4ed] dark:[&_button]:bg-emerald-950 [&_button]:rounded-[10px]
+    <fieldset><legend>{copy.quick}</legend><div className={`flex flex-wrap gap-2 [&_button]:[padding:9px_15px] [&_button]:bg-brand-soft [&_button]:rounded-[10px]
       [&_button]:text-[13px] [&_strong]:block [&_strong]:font-[650]`}>
       {quickTimes.map(time => <button key={time.id} aria-pressed={selected?.id === time.id} disabled={disabled} onClick={() => chooseTime(time)}>
         {dateLabel(start(time))}<strong>{formatSlotTime(time, locale)}</strong></button>)}
     </div></fieldset>
     <button className={trialStyles.trialTextButton} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
       <CalendarDays size={16}/>{expanded ? copy.calendarHide : copy.calendar}<ChevronDown size={14}/></button>
-    {expanded && <div className="grid [grid-template-columns:1.3fr_1fr] gap-[18px] [margin-block:12px] [padding:18px] bg-[#f5f8f2] dark:bg-[#142f27] rounded-[15px] max-[650.01px]:grid-cols-1">
+    {expanded && <div className="grid [grid-template-columns:1.3fr_1fr] gap-[18px] [margin-block:12px] [padding:18px] bg-brand-soft rounded-[15px] max-[650.01px]:grid-cols-1">
       <div className="trial-month">
         <div className="flex justify-between items-center mb-[10px] [&_button]:[padding:5px]">
           <button aria-label={copy.prevMonth} disabled={disabled || monthKey <= firstMonth} onClick={() => changeMonth(-1)}><ChevronLeft size={18}/></button>
@@ -74,7 +74,7 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
           <button aria-label={copy.nextMonth} disabled={disabled || monthKey >= lastMonth} onClick={() => changeMonth(1)}><ChevronRight size={18}/></button>
         </div>
         <div className={`grid [grid-template-columns:repeat(7,minmax(0,1fr))] text-center gap-[3px] [&_small]:text-[12px]
-          [&_small]:text-[color:var(--quiet)] [&_button]:min-h-[34px] [&_button]:bg-white dark:[&_button]:bg-emerald-950
+          [&_small]:text-[color:var(--muted)] [&_button]:min-h-[34px] [&_button]:bg-brand-panel
           [&_button]:rounded-[7px] [&_button:disabled]:[background:transparent]
           [&_button:disabled]:[opacity:.43]`}>
           {Array.from({length: 7}, (_, i) => <small key={'weekday' + i}>{new Date(2024, 0, i + 1).toLocaleDateString(locale, {weekday: 'narrow'})}</small>)}
@@ -86,12 +86,12 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
           })}
         </div>
       </div>
-      <fieldset className="trial-times [&_button]:[padding:9px_15px] [&_button]:bg-[#eff4ed] dark:[&_button]:bg-emerald-950 [&_button]:rounded-[10px] [&_button]:text-[13px]"><legend>{copy.available} · {day.slice(5)}</legend>
+      <fieldset className="trial-times [&_button]:[padding:9px_15px] [&_button]:bg-brand-soft [&_button]:rounded-[10px] [&_button]:text-[13px]"><legend>{copy.available} · {day.slice(5)}</legend>
         {(byDay.get(day) ?? []).map(time => <button key={time.id} aria-pressed={time.id === selected?.id} disabled={disabled} onClick={() => chooseTime(time)}>{formatSlotTime(time, locale)}</button>)}
       </fieldset>
     </div>}
     <div className={`flex items-center justify-between gap-3 [border-top:1px_solid_var(--line)] mt-[15px] pt-4
-      [&_span]:flex [&_span]:items-center [&_span]:gap-2 [&_span]:text-[color:var(--quiet)]
+      [&_span]:flex [&_span]:items-center [&_span]:gap-2 [&_span]:text-[color:var(--muted)]
       [&_span]:text-[13px] max-[650.01px]:items-start max-[650.01px]:flex-col`}><span>{selected && <><Clock3 size={16}/>{dateLabel(start(selected))} · {formatSlotTime(selected, locale)}</>}</span>
       <button className={trialStyles.trialPrimary} disabled={selected === null || disabled} onClick={onConfirm}>{busy ? copy.bookingBusy : copy.confirm}</button>
     </div>

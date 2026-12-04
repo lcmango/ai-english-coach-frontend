@@ -1,169 +1,313 @@
-/* 首页专有的多层背景、3D 位移、遮罩与动效集中在这里。 */
-/* 背景图和内容分层，滚动时只缩放底图。阴影提高主文案的对比度。 */
-.hero-media { position: absolute; inset: 0; z-index: -1; transform: scale(var(--media-scale, 1)); border-radius: var(--media-radius, 0); background:
-  linear-gradient(0deg, #061a17 0%, #061a1700 29%),
-  linear-gradient(90deg, #061a17e8, #061a1724 54%, #061a1714),
-  radial-gradient(ellipse at 72% 49%, #14795565, transparent 62%),
-  #08251f url('/images/hero-landscape.webp') center 70% / cover no-repeat; }
-
-/* 后排教材卡用亮度和透视区分前后，发光描边集中在最前面的卡片。 */
-.lesson-deck { position: relative; min-width: 0; aspect-ratio: 1.48; }
-.lesson-orbit { position: absolute; top: 45%; left: -10%; width: 115%; height: 44%; transform: rotate(-13deg); border-radius: 50%; border-bottom: 1px solid #85ffd642; box-shadow: inset 0 -14px 24px #63f5be38, 0 13px 30px #34e4a627; }
-.lesson-deck-list { position: absolute; inset: 0; perspective: 1100px; }
-.deck-card { position: absolute; inset-block-start: 15%; inset-inline-start: var(--shift); z-index: var(--layer); width: 41%; height: 69%; min-height: 205px; display: grid; grid-template-rows: auto 1fr auto; gap: 11px; padding: 15% 5.5% 4.5%; transform: translateY(var(--lift)) rotateY(-23deg) rotateZ(7deg) skewY(-6deg) scale(var(--scale)); transform-origin: center left; border-radius: clamp(13px, 1.8vw, 26px); background: linear-gradient(145deg, #3e776ebf, #123631ef 43%, #2c6057); box-shadow: inset 0 0 25px #b4ffe822, 0 18px 38px #0008; }
-.deck-card[data-depth="0"] { --shift: 7%; --layer: 4; --lift: 0%; --scale: 1.06; padding-block-start: 11%; background: linear-gradient(150deg, #34636f, #123f4b 55%, #3a7c69); box-shadow: inset 0 0 0 1px #c1faff, inset 0 0 26px #b9ffef66, 0 0 28px #83e9fc70, 0 25px 52px #0009; animation: deck-hover 6s ease-in-out infinite; }
-.deck-card[data-depth="1"] { --shift: 39%; --layer: 3; --lift: -5%; --scale: .88; filter: brightness(.86); }
-.deck-card[data-depth="2"] { --shift: 62%; --layer: 2; --lift: -3%; --scale: .68; filter: brightness(.72); }
-.deck-card[data-depth="3"] { --shift: 78%; --layer: 1; --lift: 0%; --scale: .52; filter: brightness(.62); }
-@keyframes deck-hover {
-  50% { transform: translateY(-2.8%) rotateY(-19deg) rotateZ(6deg) skewY(-6deg) scale(1.06); }
-}
-.deck-card h2 { max-width: 10ch; margin: 0; color: #f4fff9; font-size: clamp(16px, 2.05vw, 33px); font-weight: 720; font-style: italic; line-height: 1.02; letter-spacing: -.035em; }
-.cover-technology { background-image: url('/images/cover-technology.webp'); }
-.cover-workplace { background-image: url('/images/cover-workplace.webp'); }
-.cover-everyday { background-image: url('/images/cover-everyday.webp'); }
-.cover-travel { background-image: url('/images/cover-travel.webp'); }
-
-/* 详细轮播和首屏缩略共用卡片样式。当前卡片有亮边，其他卡片靠透明度后退。 */
-.teacher-stage { position: relative; isolation: isolate; overflow: clip; container-type: inline-size; aspect-ratio: 3.02; perspective: 950px; }
-.teacher-card { position: absolute; z-index: var(--order); top: 50%; left: 50%; width: 29%; height: 89%; transform: translate(calc(-50% + var(--x)), -50%) rotateY(var(--rotate)) scale(var(--size)); border-radius: clamp(9px, 2cqw, 24px); background:
-  linear-gradient(0deg, #06251fec 2%, #061b17a0 24%, transparent 59%),
-  var(--portrait) center 37% / cover no-repeat,
-  linear-gradient(135deg, #4a7166, #184137);
-  box-shadow: 0 15px 30px #011611b3; opacity: var(--alpha); transition: transform .58s ease, opacity .58s ease, box-shadow .4s; }
-.teacher-card[data-offset="-2"] { --x: -113%; --rotate: 26deg; --size: .72; --alpha: .6; --order: 1; }
-.teacher-card[data-offset="-1"] { --x: -63%; --rotate: 19deg; --size: .86; --alpha: .82; --order: 2; }
-.teacher-card[data-offset="0"] { --x: 0%; --rotate: 0deg; --size: 1; --alpha: 1; --order: 3; box-shadow: inset 0 0 0 1px #b0ffda, inset 0 0 20px #8bffd071, 0 0 18px #8bffd06b; }
-.teacher-card[data-offset="1"] { --x: 63%; --rotate: -19deg; --size: .86; --alpha: .82; --order: 2; }
-.teacher-card[data-offset="2"] { --x: 104%; --rotate: -26deg; --size: .72; --alpha: .6; --order: 1; }
-.teacher-card[data-offset="3"] { --x: 139%; --rotate: -32deg; --size: .58; --alpha: .53; --order: 0; }
-.teacher-caption { position: absolute; inset: auto 10% 8%; color: #f7fff9; line-height: 1.15; }
-.teacher-caption h3 { font-size: clamp(12px, 2cqw, 25px); font-weight: 720; }
-.teacher-caption p { margin-top: 4px; color: #def8eb; font-size: clamp(9px, 1.2cqw, 13px); }
-.teacher-teaser .teacher-stage { aspect-ratio: 3.75; }
-.teacher-teaser .teacher-card { width: 26%; height: 89%; background-position: center 33%; }
-.teacher-teaser .teacher-caption { display: none; }
-.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #afffca2e, transparent 70%); animation: sweep .85s linear infinite; }
-@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-
-/* 六卡舞台使用共用的墨绿氛围背景。 */
-.teacher-section {
+.home-hero-section {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  padding-block: clamp(32px, 3.6vw, 62px) clamp(40px, 4.5vw, 76px);
-  text-align: center;
-  background:
-    radial-gradient(ellipse at 48% 70%, #237f5c8c, transparent 46%),
-    radial-gradient(ellipse at 100% 23%, #1b625050, transparent 34%),
-    linear-gradient(165deg, #06221f, #051715 63%, #0b2e26);
+  overflow-x: clip;
+  /* 暖色集中在左侧文案下方，宽屏跟随内容区位置，向中间淡出。 */
+  --hero-glow-ellipse: ellipse clamp(300px, 42vw, 680px) 67% at max(13%, calc(50% - 610px)) 83%;
+  background: radial-gradient(
+    var(--hero-glow-ellipse),
+    light-dark(#f4d28373, #c6933d3d),
+    light-dark(#f7e0aa4a, #bd903326) 48%,
+    transparent 100%
+  );
 }
-/* 保留地球图的原始比例，只露出地平线和近侧大陆；上缘淡入舞台底色。 */
-.teacher-section::after {
+
+/* 装饰画布只占左侧，点击和选中文本仍由内容层处理。 */
+.home-hero-particles {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: max(0px, calc(50% - 745px));
+  width: min(55%, 790px);
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .home-hero-particles { display: none; }
+}
+
+/* 首页以内容宽度组织两栏。窄屏按文案、教材顺序自然堆叠。 */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+  /* 首屏高度主要由卡组决定，上下留白收紧，让下一区更早进入视口。 */
+  padding-block: clamp(30px, 4.6vw, 70px);
+}
+
+.home-title {
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.06;
+  font-weight: 720;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.home-title:lang(zh-CN) {
+  font-size: clamp(34px, 4.6vw, 66px);
+  line-height: 1.14;
+  letter-spacing: -.025em;
+}
+
+.home-section { padding-block: clamp(36px, 6vw, 80px); }
+
+/* 吸顶导航下方预留锚点空间，手机导航占两行。 */
+.home-content :is(#hero-title, #materials, #teachers) { scroll-margin-top: 90px; }
+@media (max-width: 760px) {
+  .home-content :is(#hero-title, #materials, #teachers) { scroll-margin-top: 112px; }
+}
+
+/* 封面共用同一套排版，暖纸色从前往后轻微压暗，层叠主要由卡位表现。 */
+.lesson-deck {
+  width: 100%;
+  max-width: 670px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.lesson-deck-stage {
+  position: relative;
+  aspect-ratio: 1.38;
+  container-type: inline-size;
+}
+
+/* 只裁切底部装饰，让悬停展开的卡片和阴影可以越过卡组边界。 */
+.lesson-orbit {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  pointer-events: none;
+}
+
+.lesson-orbit::before {
+  content: "";
+  position: absolute;
+  /* 拉宽椭圆并减小倾角，让右侧弧线从末张卡底下经过，再向上收尾。 */
+  top: 46%;
+  left: -8%;
+  width: 122%;
+  height: 44%;
+  transform: rotate(-10deg);
+  border-radius: 50%;
+  border-bottom: 1px solid light-dark(#9ca3ab42, #b6bec34a);
+  box-shadow: inset 0 -12px 20px light-dark(#9caab218, #a3b3bf12);
+}
+
+.lesson-deck-list { position: absolute; inset: 0; perspective: 1100px; }
+
+/* 四张卡共用基础高度，卡位缩放从左到右递减。封面和下载区只影响卡内排版。 */
+.deck-card {
+  position: absolute;
+  inset-block-start: 14%;
+  inset-inline-start: var(--shift);
+  z-index: var(--layer);
+  width: 34%;
+  height: 54cqw;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(5px, 1.7cqw, 11px);
+  padding: 5.5cqw 4.5cqw 3.3cqw;
+  transform: translateY(var(--lift)) rotateY(-23deg) rotateZ(7deg) skewY(-6deg) scale(var(--scale));
+  transform-origin: center left;
+  border-radius: clamp(12px, 3.8cqw, 25px);
+  /* 后排沿用主卡的暖米白，靠缩放和阴影区分层次。 */
+  border: 1px solid #d6cbb9;
+  background: linear-gradient(145deg, #f6f0e5, #eae0d1);
+  box-shadow: 0 10px 24px #2d344220;
+  color: #333631;
+}
+
+.deck-card[data-depth="0"] {
+  --shift: 4%; --layer: 4; --lift: 0%; --scale: 1.06;
+  padding-block: 3.8cqw 2.8cqw;
+  background: linear-gradient(150deg, #f7f2e8, #e4dacb);
+  border-color: #cfc3b1;
+  box-shadow: inset 0 1px 0 #fffaf0e0, 0 15px 34px #4a3d3028;
+  color: #3b342b;
+}
+
+.deck-card[data-depth="1"] { --shift: 36%; --layer: 3; --lift: -5%; --scale: .88; }
+.deck-card[data-depth="2"] { --shift: 59%; --layer: 2; --lift: -3%; --scale: .68; }
+.deck-card[data-depth="3"] { --shift: 80%; --layer: 1; --lift: 0%; --scale: .52; }
+
+.deck-card[data-depth="3"] :is(p, .deck-card-detail) {
+  justify-self: end;
+  text-align: end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 切换时只过渡卡位和透视，浮动用独立的 rotate 避免覆盖 transform。 */
+  .deck-card { transition: inset-inline-start .42s ease, transform .42s ease; }
+  .deck-card[data-depth="0"] { animation: deck-hover 6s ease-in-out infinite; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .deck-card { translate: 0 0; transition: inset-inline-start .42s ease, transform .42s ease, translate .42s ease; }
+  .lesson-deck-stage:hover .deck-card[data-depth="0"] { translate: -3cqw 1cqw; }
+  .lesson-deck-stage:hover .deck-card[data-depth="1"] { translate: -.5cqw -1cqw; }
+  .lesson-deck-stage:hover .deck-card[data-depth="2"] { translate: 1cqw -2cqw; }
+  .lesson-deck-stage:hover .deck-card[data-depth="3"] { translate: 0 -3cqw; }
+}
+
+@keyframes deck-hover {
+  50% { rotate: y 4deg; }
+}
+
+.deck-card p {
+  max-width: 12ch;
+  margin: 0;
+  font-size: clamp(13px, 4.45cqw, 30px);
+  font-weight: 720;
+  line-height: 1.04;
+  letter-spacing: -.035em;
+}
+
+.deck-card-detail {
+  font-size: clamp(9px, 2.25cqw, 14px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.deck-card-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: inherit;
+}
+
+.deck-card-select:focus-visible { outline: 2px solid #795518; outline-offset: -4px; }
+
+.deck-card-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.deck-card[data-depth="3"] .deck-card-footer { align-items: flex-end; }
+
+/* 下载链接盖在透明的切换按钮上，点击卡面和点击链接各自触发对应操作。 */
+.deck-card-download {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: #5f501d;
+  font-size: clamp(11px, 2cqw, 13px);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.deck-card-download:hover { text-decoration: underline; }
+
+/* 中央主卡与左右各两张对称展开，用实底隔开叠放的照片。 */
+.teacher-section {
+  overflow: clip;
+  /* 奶油底向上下淡出，暗色模式用低亮度暖棕光衔接页面背景。 */
+  background: linear-gradient(
+    180deg,
+    var(--base),
+    light-dark(#fbf1dc, #30281d) 56%,
+    var(--base)
+  );
+}
+.teacher-heading { margin-bottom: 20px; text-align: center; }
+.teacher-heading h2 { font-size: clamp(28px, 3.6vw, 48px); font-weight: 650; letter-spacing: -.025em; }
+.teacher-stage { position: relative; isolation: isolate; container-type: inline-size; }
+.teacher-caption { position: absolute; inset: auto 10% 8%; color: #fffefa; line-height: 1.15; }
+.teacher-caption h3 { font-size: clamp(12px, 2cqw, 25px); font-weight: 720; }
+.teacher-caption p { margin-top: 4px; color: #eeece7; font-size: clamp(9px, 1.2cqw, 13px); }
+.teacher-layout { position: relative; isolation: isolate; }
+
+/* 一层暖光围住卡组，另一层扁平的阴影托住底边。装饰层不接收鼠标事件。 */
+.teacher-layout::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: auto 0 0;
-  height: clamp(145px, 15vw, 270px);
-  /* background: url('/images/earth-horizon.webp') center 35% / 112% auto no-repeat; */
-  mask-image: linear-gradient(to bottom, transparent, #000 38%);
+  inset: -10% -6% -14%;
   pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 12% at 50% 85%, light-dark(#ac74252c, #0008), transparent 100%),
+    radial-gradient(ellipse 58% 64% at 50% 53%, light-dark(#edbf6454, #b67b293d), transparent 100%);
 }
-.teacher-shell { position: relative; width: min(1510px, calc(100% - 90px)); }
-.teacher-heading h2 {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  font-size: clamp(34px, 3.35vw, 57px);
-  font-weight: 750;
-  line-height: 1.12;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-}
-.teacher-heading h2::before, .teacher-heading h2::after {
-  content: "";
-  position: absolute;
-  top: 52%;
-  width: clamp(32px, 11vw, 200px);
-  height: 25px;
-  border-top: 1px solid #69f3ae91;
-  border-radius: 100% 0 0;
-  mask-image: linear-gradient(90deg, transparent, #000);
-  pointer-events: none;
-}
-.teacher-heading h2::before { right: calc(100% + 28px); }
-.teacher-heading h2::after { left: calc(100% + 28px); transform: scaleX(-1); }
-.teacher-heading em { color: #85f0b7; font-style: normal; }
-.teacher-heading h2:lang(zh-CN) em { margin-inline-start: -.18em; }
-.teacher-heading .sub { margin: 14px auto 3px; color: #d0e1d9; font-size: clamp(13px, 1.35vw, 22px); }
-
-
-/* 六卡版收窄主卡，右侧三个卡位间距递减，保留中央清晰的视觉重心。 */
-.teacher-layout { position: relative; }
 .teacher-live { margin-inline: clamp(32px, 3.2vw, 55px); }
-.teacher-section .teacher-stage { aspect-ratio: 2.86; perspective: 1120px; overflow: visible; }
+.teacher-section .teacher-stage { aspect-ratio: 2.86; perspective: 1120px; }
 .teacher-section .teacher-card {
+  position: absolute;
+  z-index: var(--order);
   top: var(--stage-y);
   left: calc(50% + var(--stage-x));
   width: 29.7%;
   height: 31.9cqw;
   border-radius: clamp(11px, 2.1cqw, 34px);
-  background:
-    linear-gradient(0deg, #0c2d25f2, #071f17a1 19%, transparent 54%),
-    var(--portrait) center 20% / cover no-repeat,
-    #264b43;
+  overflow: hidden;
+  background: var(--surface-soft);
   transform-origin: center top;
   transform: translateX(-50%) rotateX(9deg) skewX(var(--lean)) scale(var(--size));
-  box-shadow: inset 0 0 0 1px #bbffed3d, inset 0 0 20px #a7ffec3a, 0 0 21px #7dfad138;
-  transition: transform .62s ease, top .62s ease, left .62s ease, opacity .52s ease, box-shadow .45s ease;
+  box-shadow: 0 8px 24px var(--brand-shadow);
+  transition: transform .62s ease, top .62s ease, left .62s ease;
 }
-.teacher-section .teacher-card[data-offset="-2"] { --stage-x: -34%; --stage-y: 6.6cqw; --size: .65; --alpha: .63; --lean: -11deg; }
-.teacher-section .teacher-card[data-offset="-1"] { --stage-x: -19%; --stage-y: 4.1cqw; --size: .79; --alpha: .82; --lean: -7deg; }
-.teacher-section .teacher-card[data-offset="0"] {
-  --stage-x: 0%; --stage-y: .8cqw; --lean: 0deg;
-  box-shadow: inset 0 0 0 1.5px #d7ffee, inset 0 0 26px #9affd2ab, 0 0 12px #c1ffe0c7, 0 4px 39px #69f8b093;
-}
-.teacher-section .teacher-card[data-offset="1"] { --stage-x: 18%; --stage-y: 4.1cqw; --size: .79; --alpha: .82; --lean: 7deg; }
-.teacher-section .teacher-card[data-offset="2"] { --stage-x: 31%; --stage-y: 6.6cqw; --size: .65; --alpha: .63; --lean: 11deg; }
-.teacher-section .teacher-card[data-offset="3"] { --stage-x: 41%; --stage-y: 8.8cqw; --size: .53; --alpha: .53; --lean: 13deg; }
-
-/* 高光只在主卡角落聚集。倒影复用底图并随距离淡出。 */
-.teacher-section .teacher-card::before {
+/* 虚化只作用于照片层，姓名和专长始终按正常清晰度渲染。 */
+.teacher-card::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse at 5% 2%, #c6ffe9b8 0, #6ef9b345 9%, transparent 20%),
-    radial-gradient(ellipse at 97% 99%, #a7ffe8a6 0, #58eacf42 9%, transparent 25%);
-  opacity: 0;
-  transition: opacity .45s;
-  pointer-events: none;
+  background: var(--portrait) center 20% / cover no-repeat;
+  filter: blur(var(--portrait-blur, 0px)) brightness(var(--portrait-brightness, 1));
+  opacity: var(--portrait-opacity, 1);
+  transform: scale(1.04);
+  transition: filter .52s ease, opacity .52s ease;
 }
-.teacher-section .teacher-card[data-offset="0"]::before { opacity: 1; }
-.teacher-section .teacher-card::after {
+
+.teacher-card::after {
   content: "";
   position: absolute;
-  inset: calc(100% + 5px) 0 auto;
-  height: 100%;
-  background: inherit;
+  inset: 0;
+  background: var(--caption-shade, linear-gradient(0deg, #222222df, #22222260 25%, transparent 50%));
   border-radius: inherit;
-  transform: scaleY(-1);
-  opacity: .47;
-  mask-image: linear-gradient(to top, #000 1%, transparent 20%);
+  box-shadow: inset 0 0 0 1px #fff1d345;
   pointer-events: none;
 }
+
+.teacher-section .teacher-card[data-offset="-2"] { --order: 1; --stage-x: -36%; --stage-y: 6.6cqw; --size: .66; --lean: -9deg; --portrait-blur: 3px; --portrait-opacity: .68; }
+.teacher-section .teacher-card[data-offset="-1"] { --order: 2; --stage-x: -22%; --stage-y: 4.1cqw; --size: .80; --lean: -6deg; --portrait-blur: 1.5px; --portrait-brightness: .93; }
+.teacher-section .teacher-card[data-offset="0"] {
+  --order: 3; --stage-x: 0%; --stage-y: .8cqw; --size: 1; --lean: 0deg;
+  --caption-shade: linear-gradient(0deg, #2d241cf2, #2d241c8f 19%, transparent 54%);
+  box-shadow: 0 16px 36px light-dark(#754b243b, #0008), 0 0 24px light-dark(#e6b65d50, #c6943940);
+}
+.teacher-card[data-offset="0"]::after {
+  /* 高光叠在照片上沿卡片描边，姓名和试听控件仍位于它上方。 */
+  box-shadow: inset 0 0 0 1px #f8d58ce6, inset 0 1px 5px #ffedb970;
+}
+.teacher-section .teacher-card[data-offset="1"] { --order: 2; --stage-x: 22%; --stage-y: 4.1cqw; --size: .80; --lean: 6deg; --portrait-blur: 1.5px; --portrait-brightness: .93; }
+.teacher-section .teacher-card[data-offset="2"] { --order: 1; --stage-x: 36%; --stage-y: 6.6cqw; --size: .66; --lean: 9deg; --portrait-blur: 3px; --portrait-opacity: .68; }
+
 .teacher-section .teacher-caption {
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 1cqw;
   inset: auto 8.5% 8%;
   text-align: start;
-  text-shadow: 0 2px 8px #01120dc2;
+  text-shadow: 0 2px 8px #2229;
 }
 .teacher-section .teacher-caption h3 { font-size: clamp(16px, 2.25cqw, 34px); }
 .teacher-section .teacher-caption p { font-size: clamp(11px, 1.24cqw, 17px); }
+.teacher-card:not([data-offset="0"]) .teacher-caption h3 { font-size: clamp(16px, 1.9cqw, 28px); }
+.teacher-card:not([data-offset="0"]) .teacher-caption p { font-size: clamp(12px, 1.25cqw, 17px); }
+/* 侧卡文字靠外侧对齐，给叠在前面的卡片留出空间。 */
+.teacher-card[data-offset^="-"] .teacher-caption { inset-inline-end: 34%; }
+.teacher-card:is([data-offset="1"], [data-offset="2"]) .teacher-caption {
+  inset-inline-start: 34%;
+  justify-content: flex-end;
+  text-align: end;
+}
 .teacher-track-icon {
   display: grid;
   flex: none;
@@ -171,8 +315,8 @@
   width: clamp(27px, 3.65cqw, 54px);
   aspect-ratio: 1;
   border-radius: 50%;
-  color: #e1fff0;
-  background: linear-gradient(135deg, #2db78c, #287162 68%);
+  color: #fffefa;
+  background: #2228;
 }
 .teacher-track-icon svg { width: 54%; height: 54%; }
 .round-button {
@@ -181,101 +325,64 @@
   width: clamp(34px, 3.7vw, 56px);
   aspect-ratio: 1;
   border-radius: 50%;
-  color: #f4fff9;
-  background: #36775f55;
-  box-shadow: inset 0 0 0 1px #a6ffd746, inset 0 0 16px #83ffca1f;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
-.round-button:hover { background-color: #64cfa17d; }
+.round-button:hover { background-color: var(--surface-soft); }
 .round-button svg { width: 52%; height: 52%; }
-.teacher-prev, .teacher-next, .teacher-playback { position: absolute; z-index: 4; transform: translateY(-50%); }
+.teacher-prev, .teacher-next { position: absolute; z-index: 4; transform: translateY(-50%); }
 .teacher-prev, .teacher-next { top: 43%; }
+.teacher-section :is(.teacher-prev, .teacher-next) {
+  color: var(--brand-accent);
+  background: light-dark(#fff8eb, #352b20);
+  border-color: light-dark(#d9c49e, #715733);
+}
+.teacher-section :is(.teacher-prev, .teacher-next):hover {
+  background: light-dark(#f7e7c6, #4a3824);
+}
 .teacher-prev { inset-inline-start: 0; }
 .teacher-next { inset-inline-end: 0; }
 
-/* 主卡中心的圆形按钮控制轮播，和真实视频播放器使用不同的可访问名称。 */
-.teacher-playback {
-  top: 52%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(45px, 5.45vw, 88px);
-  background: #12332967;
-  backdrop-filter: blur(5px);
-  box-shadow: inset 0 0 0 1.5px #ecfff5ee, inset 0 0 18px #cdffe347, 0 0 18px #8effbd65;
-}
-.teacher-playback svg { width: 43%; height: 43%; fill: currentColor; }
-
-.teacher-practice {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px clamp(18px, 5vw, 86px);
-  margin: clamp(8px, 1.35vw, 23px) auto clamp(14px, 2.8vw, 47px);
-}
-.teacher-practice li { display: inline-flex; align-items: center; gap: 10px; color: #e6f7ef; font-size: clamp(13px, 1.48vw, 24px); }
-.teacher-practice svg { width: clamp(20px, 2.7vw, 42px); height: auto; color: #67e5ad; }
-.teacher-controls { position: relative; display: grid; justify-content: center; min-height: 34px; }
-.teacher-dots { display: flex; align-items: center; }
+.teacher-controls { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }
+.teacher-dots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
 .teacher-dots button { display: grid; place-items: center; width: 28px; height: 30px; border-radius: 999px; }
 .teacher-dots button::after {
   content: "";
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #abccbfad;
+  background: var(--muted);
   transition: width .25s, background-color .25s;
 }
-.teacher-dots [aria-current="true"]::after { width: 21px; background: #c3ffde; box-shadow: 0 0 11px #9affc9; }
+.teacher-dots [aria-current="true"]::after { width: 21px; background: var(--brand-accent); }
 
-/* 平板与手机改为顺序阅读，卡片舞台仍保留完整前后关系。 */
-@media (max-width: 1000px) {
-  .deck-card { min-height: 173px; padding-block-start: 12%; }
+@media (max-width: 860px) {
+  /* 文案在上、卡组在下，暖色跟着文案留在上半部。 */
+  .home-hero-section { --hero-glow-ellipse: ellipse 80% 29% at 14% 32%; }
+  .home-hero { grid-template-columns: 1fr; }
 }
+
 @media (max-width: 720px) {
-  .lesson-deck { width: 100%; max-width: 540px; margin: 4px auto 0; aspect-ratio: 1.45; }
-  .lesson-orbit { left: -5%; width: 108%; }
-  .deck-card { min-height: 0; gap: 7px; padding-block-start: 12%; }
-  .deck-card h2 { font-size: clamp(15px, 4vw, 28px); }
-  .teacher-teaser .teacher-stage { aspect-ratio: 3.4; }
+  .lesson-deck { max-width: 540px; }
+  .lesson-deck-stage { aspect-ratio: 1.28; }
+  .lesson-orbit::before { left: -5%; width: 118%; }
   /* 手机端让中央肖像占足空间，两侧保留下一张和上一张的预览。 */
   .teacher-section { padding-block: 38px; }
-  .teacher-shell { width: calc(100% - 32px); }
-  .teacher-heading h2::before, .teacher-heading h2::after { display: none; }
-  /* 窄屏放大球面取景，使地平线下仍能看到海岸轮廓和弯曲的经纬线。 */
-  .teacher-section::after {
-    height: clamp(104px, 29vw, 155px);
-    background-size: 130% auto;
-    background-position: center 35%;
-  }
   .teacher-live { margin-inline: 0; }
   .teacher-section .teacher-stage { aspect-ratio: 1.18; perspective: 760px; }
-  .teacher-section .teacher-card { width: 58%; height: 72cqw; }
-  .teacher-section .teacher-card[data-offset="-1"] { --stage-x: -31%; --stage-y: 8cqw; --size: .77; --lean: -9deg; }
-  .teacher-section .teacher-card[data-offset="1"] { --stage-x: 31%; --stage-y: 8cqw; --size: .77; --lean: 9deg; }
-  /* 小屏显示近处三张，其他卡仍能通过轮播切到中央。 */
-  .teacher-section .teacher-card[data-offset="-2"],
-  .teacher-section .teacher-card[data-offset="2"],
-  .teacher-section .teacher-card[data-offset="3"] { opacity: 0; }
+  .teacher-section .teacher-card { width: 53%; height: 72cqw; }
+  .teacher-section .teacher-card[data-offset="-1"] { --stage-x: -38%; --stage-y: 13cqw; --size: .48; }
+  .teacher-section .teacher-card[data-offset="1"] { --stage-x: 38%; --stage-y: 13cqw; --size: .48; }
+  /* 窄屏保留相邻卡，外侧老师仍可通过箭头和分页切换。 */
+  .teacher-card:is([data-offset="-2"], [data-offset="2"]) { visibility: hidden; }
+  .teacher-card:not([data-offset="0"]) .teacher-caption { inset-inline: 8.5%; }
   .teacher-section .teacher-caption { gap: 6px; }
   .teacher-section .teacher-caption h3 { font-size: clamp(14px, 5cqw, 27px); }
-  .teacher-prev, .teacher-next { background: #174e3deb; }
-  .teacher-playback { top: 44%; }
-  .teacher-practice { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 24px; margin: 6px auto 18px; }
-
+  /* 侧卡在手机上缩得更多，补偿缩放后的实际字号。 */
+  .teacher-card:not([data-offset="0"]) .teacher-caption h3 { font-size: 24px; }
+  .teacher-card:not([data-offset="0"]) .teacher-caption p { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-media { transform: none; border-radius: 0; }
-  .deck-card[data-depth="0"], .loading::after { animation: none; }
-  .teacher-card, .teacher-card::before, .teacher-dots button::after { transition: none !important; }
-}
-
-/* 栏目链接跳转时为吸顶导航预留空间，窄屏包含导航第二行。 */
-.home-content :is(#hero-title, #materials, #teachers) {
-  scroll-margin-top: 90px;
-}
-
-@media (max-width: 760px) {
-  .home-content :is(#hero-title, #materials, #teachers) {
-    scroll-margin-top: 112px;
-  }
+  .teacher-section .teacher-card, .teacher-card::before, .teacher-dots button::after { transition: none; }
 }

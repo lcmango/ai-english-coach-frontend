@@ -16,7 +16,7 @@ export default function MyBookings({copy, account, locale, onBack}: {
   const {result, retry, replaceBooking} = useMyBookings();
   const backClass = trialStyles.trialSecondary + ' justify-self-start';
   const Heading = onBack ? 'h2' : 'h1';
-  return <section className={trialStyles.trialBody + ' grid gap-4 rounded-3xl border border-emerald-100 bg-white shadow-sm dark:border-emerald-900 dark:bg-[#102a24]'} aria-labelledby="my-bookings-title">
+  return <section className={trialStyles.trialBody + ' grid gap-4 rounded-3xl border border-brand-line bg-brand-panel shadow-sm'} aria-labelledby="my-bookings-title">
     {/* 两个入口都渲染链接。只有试听内的普通点击才拦截跳转，保留当前进度。 */}
     <Link className={backClass} href={'/' + locale + '/trial'} onNavigate={onBack ? event => {
       event.preventDefault();
@@ -31,7 +31,7 @@ export default function MyBookings({copy, account, locale, onBack}: {
       <p role="alert">{copy.unavailable}</p>
       <button type="button" className={trialStyles.trialSecondary + ' justify-self-start'} onClick={retry}>{copy.retry}</button>
     </>)}
-    {result.phase === 'ready' && <div className="account-ui">
+    {result.phase === 'ready' && <div>
       <BookingList bookings={result.data} copy={copy} locale={locale}
         onCancelled={replaceBooking} onRefresh={retry} onBookNew={onBack}/>
     </div>}

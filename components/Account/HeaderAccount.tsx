@@ -29,7 +29,8 @@ export default function HeaderAccount({href, copy, current, signOutHref, booking
 
   if (!user) {
     if (current) return null;
-    return <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-3 text-sm hover:text-brand-mint" href={href}>
+    // 登录与试听按钮等高，用细描边突出账户入口。
+    return <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-brand-line px-3 text-sm font-semibold text-brand-accent hover:bg-brand-soft max-[760px]:text-xs" href={href}>
       {phase === 'failed' ? copy.entry : copy.login}
     </Link>;
   }
@@ -49,12 +50,12 @@ export default function HeaderAccount({href, copy, current, signOutHref, booking
   }
 
   return <DropdownMenu onOpenChange={open => {if (open) setError(false);}}>
-    <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-full bg-[#a3f5cc12] py-1 pl-1 pr-3 hover:text-brand-mint">
+    <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-lg py-1 pl-1 pr-2 hover:bg-brand-soft hover:text-brand-accent">
       <AccountAvatar username={user.username}/>
       <span className="max-w-28 truncate text-sm max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
       <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" sideOffset={8} className="account-ui-dark w-52 rounded-xl border-border p-1.5">
+    <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-xl border-border p-1.5">
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.entry}</Link>
       </DropdownMenuItem>

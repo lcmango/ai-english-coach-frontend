@@ -43,7 +43,7 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
       {Array.from({length: 7}, (_, i) => <span key={i} className="bg-muted py-2 text-center text-[11px] font-medium text-muted-foreground sm:text-xs">
         {weekday.format(new Date(2024, 0, i + 1))}
       </span>)}
-      {Array.from({length: offset}, (_, i) => <div key={'before-' + i} className="bg-[#e5e9e7] dark:bg-[#17251f]" aria-hidden="true"/>)}
+      {Array.from({length: offset}, (_, i) => <div key={'before-' + i} className="bg-brand-soft" aria-hidden="true"/>)}
       {days.map(date => {
         const key = dateKey(date);
         const entries = bookingsByDay.get(key) ?? [];
@@ -52,7 +52,7 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
 
         // 当前月份的日期共用正常底色，只有月外的占位格置灰。
         return <div key={key} className={cn('flex min-h-[88px] min-w-0 flex-col gap-0.5 p-0.5 sm:min-h-[118px] sm:gap-1 sm:p-2',
-          'bg-card', dayActive && 'bg-accent dark:bg-accent')}>
+          'bg-card', dayActive && 'bg-accent')}>
           <Button type="button" size="icon-sm" variant={dayActive ? 'default' : 'ghost'}
             className={cn('size-7 self-start rounded-full text-xs tabular-nums sm:size-8 sm:text-sm',
               key === todayKey && !dayActive && 'bg-accent font-semibold text-primary')}
@@ -73,8 +73,8 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
               onClick={event => onSelectBooking(date, event.currentTarget, booking.id)}
               className={cn('grid min-w-0 gap-0.5 rounded-md border-l-[3px] px-0.5 py-1 text-left transition-colors sm:px-2 sm:py-1.5',
                 cancelled || past
-                  ? 'border-[#a8b6ae] bg-[#eef2ef] text-[#465e53] hover:bg-[#e5ece7] dark:border-[#8ca99b] dark:bg-[#273b32] dark:text-[#d6e6de] dark:hover:bg-[#30483e]'
-                  : 'border-primary bg-[#e5f3ea] text-[#14543b] hover:bg-[#d6ecdf] dark:bg-[#214438] dark:text-[#c4f5da] dark:hover:bg-[#2b5344]',
+                  ? 'border-brand-line bg-brand-soft text-brand-muted hover:bg-brand-selected'
+                  : 'border-primary bg-brand-selected text-brand-accent hover:bg-brand-soft',
                 selectedId === booking.id && 'ring-2 ring-primary ring-offset-1')}>
               {/* 窄屏格子只放起始时间和老师，完整时间与状态仍可在详情查看。 */}
               <time dateTime={booking.slot.starts_at} className="truncate text-[9px] leading-tight font-medium tabular-nums sm:text-xs">
@@ -92,7 +92,7 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
         </div>;
       })}
       {Array.from({length: (7 - (offset + days.length) % 7) % 7}, (_, i) =>
-        <div key={'after-' + i} className="bg-[#e5e9e7] dark:bg-[#17251f]" aria-hidden="true"/>)}
+        <div key={'after-' + i} className="bg-brand-soft" aria-hidden="true"/>)}
     </div>
   </section>;
 }

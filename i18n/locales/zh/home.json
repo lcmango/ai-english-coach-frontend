@@ -1,62 +1,71 @@
 {
   "title": "AI 定制英语教材",
-  "description": "从你的英语目标出发，预览由目标、主题和练习组成的定制教材。",
+  "description": "为少儿、青少年和成人定制英语教材，按水平、学习目标和兴趣选内容。",
   "materials": "定制教材",
-  "teachers": "师资预览",
+  "teachers": "认识老师",
   "eyebrow": "为你的英语目标定制",
-  "headline": "AI 定制",
-  "accent": "英语教材",
-  "cta": "体验教材定制",
-  "background": "静态背景 · 视频待补充",
-  "demo": "教材生成演示",
-  "demoText": "选择学习场景，查看一份对应的本地教材样例。",
-  "options": [
-    "旅行",
-    "面试",
-    "日常交流"
-  ],
-  "lessons": [
-    "在陌生城市问路",
-    "用英语介绍项目经历",
-    "自然地开启一段对话"
-  ],
-  "exercises": [
-    "练习询问方位与确认路线",
-    "用简短例子讲清你的贡献",
-    "用开放式问题延续话题"
-  ],
-  "generate": "生成示例",
-  "generating": "正在整理教材…",
-  "preview": "教材示例",
-  "teacherTitle": "专业外教",
+  "headline": "AI 定制英语教材",
+  "cta": "定制教材",
+  "teacherTitle": "找一位适合你的老师",
   "teacherLoading": "正在加载老师…",
   "teacherEmpty": "暂无已上架老师。",
   "teacherUnavailable": "暂时无法加载老师。",
   "teacherRetry": "重试",
+  "tagline": "为少儿、青少年和成人定制英语教材，按水平、学习目标和兴趣选内容。",
+  "teacherTagline": "想练日常口语、发音，还是准备面试？先看看老师们各自擅长什么。",
+  "deckLabel": "教材封面示例",
+  "deckDownload": "下载教材",
   "previous": "上一张",
   "next": "下一张",
-  "pause": "暂停轮播",
-  "play": "继续轮播",
-  "tagline": "从你想学的主题出发，练习真正用得上的英语。",
-  "deckLabel": "AI 教材样例",
-  "deckTitles": [
-    "Tech & AI English",
-    "Workplace English",
-    "Everyday English",
-    "Travel English"
-  ],
-  "benefits": [
-    "个性化教材",
-    "贴合学习目标",
-    "情景化练习"
-  ],
-  "teacherTitleAccent": "团队",
   "teacherPositions": "选择师资卡片",
-  "teacherPractice": [
-    "主题对话",
-    "实用词汇",
-    "发音跟读",
-    "情景应答"
-  ],
-  "teacherTagline": "地道表达 · 真实交流"
+  "listenToTutor": "听老师介绍",
+  "listenToTutorSample": "试听课程",
+  "pauseTutorAudio": "暂停介绍",
+  "tutorAudioUnavailable": "暂时无法播放录音",
+  "deckCards": {
+    "timeTravellers": {
+      "title": "时间旅行者",
+      "detail": "少儿 · Flyers 阅读"
+    },
+    "animals": {
+      "title": "开口说动物",
+      "detail": "小学 · 完整句口语"
+    },
+    "workplace": {
+      "title": "职场英语",
+      "detail": "职场主题"
+    },
+    "travel": {
+      "title": "旅行英语",
+      "detail": "旅行主题"
+    }
+  },
+  "lessonBuilder": {
+    "title": "定制你的英语教材",
+    "description": "为少儿、青少年或成人选择合适的水平，告诉我们想练什么、对什么感兴趣。",
+    "audienceLabel": "适用人群",
+    "chooseAudience": "选择适用人群",
+    "audiences": {
+      "child": "少儿",
+      "teen": "青少年",
+      "adult": "成人"
+    },
+    "levelLabel": "英语水平",
+    "chooseLevel": "选择当前水平",
+    "levels": {
+      "beginner": "零基础",
+      "basic": "能做简单交流",
+      "intermediate": "能应对日常对话",
+      "advanced": "想进阶表达"
+    },
+    "goalLabel": "学习目标",
+    "goalPlaceholder": "例如：练习用一般过去时讲故事",
+    "topicLabel": "感兴趣的主题",
+    "topicPlaceholder": "例如：恐龙与太空",
+    "required": "请填写或选择此项。",
+    "generate": "生成教材",
+    "downloadSignedIn": "教材生成后即可下载 PDF。",
+    "downloadSignedOut": "可以先填写，登录后下载 PDF。",
+    "previewNote": "教材生成暂未开放，已填写的内容可以继续修改。"
+  }
 }

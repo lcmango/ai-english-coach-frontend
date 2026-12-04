@@ -1,23 +1,54 @@
-import {Sparkles} from 'lucide-react';
+'use client';
 
-const covers = ['technology', 'workplace', 'everyday', 'travel'];
+import Image from 'next/image';
+import {Download} from 'lucide-react';
+import {useState} from 'react';
+import timeTravellersCover from '@/public/images/lesson-time-travellers-trimmed.webp';
+import animalsCover from '@/public/images/lesson-animals-cover.webp';
+import workplaceCover from '@/public/images/cover-workplace.webp';
+import travelCover from '@/public/images/cover-travel.webp';
+import type {HomeMessages} from '@/i18n/messages';
 
-// 首页使用真实排版的 HTML 教材封面，插图独立加载，便于替换和保持双语可读性。
-export default function LessonDeck({label, titles}: {label: string; titles: string[]}) {
+// public/materials 下的 PDF 按教材绑定，后续新增教材文件时在这里登记路径。
+const covers = [
+  {id: 'timeTravellers', image: timeTravellersCover, portrait: true, pdfUrl: '/materials/time-travellers.pdf'},
+  {id: 'animals', image: animalsCover, portrait: true, pdfUrl: '/materials/animals-speaking.pdf'},
+  {id: 'workplace', image: workplaceCover, portrait: false, pdfUrl: null},
+  {id: 'travel', image: travelCover, portrait: false, pdfUrl: null},
+] as const;
+
+type DeckCopy = Pick<HomeMessages, 'deckLabel' | 'deckCards' | 'deckDownload'>;
+
+export default function LessonDeck({copy}: {copy: DeckCopy}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+
   return <div className="lesson-deck">
-    <div className="lesson-orbit" aria-hidden="true"/>
-    <ul className="lesson-deck-list" aria-label={label}>
-      {covers.map((cover, index) => <li className="deck-card" data-depth={index} key={cover}>
-        {index === 0 && <span className={`absolute [top:-8%] [left:8%] inline-flex items-center gap-[6px] [padding:6px_10px] text-[#092d25]
-          rounded-full bg-[#bbf9df] text-[clamp(10px,_1vw,_15px)] font-[730] whitespace-nowrap`}><Sparkles size={14} aria-hidden="true"/>{label}</span>}
-        <h2>{titles[index]}</h2>
-        <div className={"min-h-[36px] rounded-[9px] [background-color:#427b74] bg-center bg-cover max-[720.01px]:min-h-0 cover-" +  cover} aria-hidden="true"/>
-        <div className={`flex justify-center items-center h-[clamp(19px,_2.2vw,_34px)] gap-[clamp(1px,_.25vw,_4px)]
-          rounded-full bg-[#d2ffeb27] [&_i]:block [&_i]:w-[2px] [&_i]:rounded-full [&_i]:bg-[#acffdc]`} aria-hidden="true">
-          {[12, 20, 15, 28, 35, 14, 24, 32, 18, 27, 35, 21, 12, 26, 19, 31, 17, 12, 24, 18, 11, 19, 12, 8].map((height, bar) =>
-            <i key={bar} style={{height: height + '%'}}/>)}
-        </div>
-      </li>)}
-    </ul>
+    <div className="lesson-deck-stage">
+      <div className="lesson-orbit" aria-hidden="true"/>
+      <ul className="lesson-deck-list" aria-label={copy.deckLabel}>
+        {covers.map(({id, image, portrait, pdfUrl}, index) => {
+          // 选中的教材使用最前层卡位，其余教材沿原顺序循环叠放。
+          const depth = (index - activeIndex + covers.length) % covers.length;
+          return <li className="deck-card" data-depth={depth} key={id}>
+            <p>{copy.deckCards[id].title}</p>
+            <div className="relative min-h-0 overflow-hidden rounded-md bg-[#eae0cf]">
+              {/* 封面区域由卡位决定，竖版教材完整显示，横版配图填满区域。 */}
+              <Image src={image} alt="" fill sizes="(max-width: 860px) 34vw, 230px"
+                className={portrait ? 'object-contain' : 'object-cover'}/>
+            </div>
+            <div className="deck-card-footer">
+              <span className="deck-card-detail">{copy.deckCards[id].detail}</span>
+              {/* 下载链接与切换按钮分开，位于卡片底部，点击时直接下载 PDF。 */}
+              {depth === 0 && pdfUrl && <a className="deck-card-download" href={pdfUrl} download>
+                <Download size={14} aria-hidden="true"/>{copy.deckDownload}
+              </a>}
+            </div>
+            {/* 按钮覆盖整张卡，切换位置时保留同一个节点和键盘焦点。 */}
+            <button type="button" className="deck-card-select" aria-pressed={depth === 0}
+              aria-label={copy.deckCards[id].title} onClick={() => setActiveIndex(index)}/>
+          </li>;
+        })}
+      </ul>
+    </div>
   </div>;
 }

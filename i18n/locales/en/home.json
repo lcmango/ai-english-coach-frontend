@@ -1,62 +1,71 @@
 {
   "title": "AI-tailored English lessons",
-  "description": "Start with an English goal and explore a sample lesson built around a topic and a practical exercise.",
+  "description": "English lessons for children, teens and adults, tailored to their level, goals and interests.",
   "materials": "Lessons",
-  "teachers": "Teacher preview",
+  "teachers": "Tutors",
   "eyebrow": "BUILT AROUND YOUR GOALS",
-  "headline": "AI-tailored",
-  "accent": "English lessons",
-  "cta": "Try the lesson builder",
-  "background": "Still background · video pending",
-  "demo": "Lesson builder demo",
-  "demoText": "Choose a scenario to preview a lesson from the local sample library.",
-  "options": [
-    "Travel",
-    "Interviews",
-    "Conversation"
-  ],
-  "lessons": [
-    "Find your way in a new city",
-    "Talk about a past project",
-    "Start a natural conversation"
-  ],
-  "exercises": [
-    "Ask for directions and confirm the route",
-    "Describe your contribution with a short example",
-    "Keep the conversation going with an open question"
-  ],
-  "generate": "Generate sample",
-  "generating": "Preparing your lesson…",
-  "preview": "Lesson preview",
-  "teacherTitle": "Professional",
+  "headline": "AI-tailored English lessons",
+  "cta": "Create a lesson",
+  "teacherTitle": "Find a tutor who fits your goals",
   "teacherLoading": "Loading tutors…",
   "teacherEmpty": "No tutors are listed yet.",
   "teacherUnavailable": "Unable to load tutors right now.",
   "teacherRetry": "Try again",
+  "tagline": "English lessons for children, teens and adults, tailored to their level, goals and interests.",
+  "teacherTagline": "Want to practise conversation, work on pronunciation, or prepare for an interview? See what each tutor specialises in.",
+  "deckLabel": "Sample lesson covers",
+  "deckDownload": "Download lesson",
   "previous": "Previous card",
   "next": "Next card",
-  "pause": "Pause carousel",
-  "play": "Resume carousel",
-  "tagline": "Start with a topic you care about and practise English you’ll actually use.",
-  "deckLabel": "AI lesson sample",
-  "deckTitles": [
-    "Tech & AI English",
-    "Workplace English",
-    "Everyday English",
-    "Travel English"
-  ],
-  "benefits": [
-    "Tailored lessons",
-    "Goal-based learning",
-    "Real-life scenarios"
-  ],
-  "teacherTitleAccent": "teaching team",
   "teacherPositions": "Choose a teacher card",
-  "teacherPractice": [
-    "Conversation",
-    "Useful vocabulary",
-    "Pronunciation",
-    "Scenario practice"
-  ],
-  "teacherTagline": "Natural English · Real conversation"
+  "listenToTutor": "Listen to the introduction",
+  "listenToTutorSample": "Listen to a lesson preview",
+  "pauseTutorAudio": "Pause introduction",
+  "tutorAudioUnavailable": "Recording unavailable",
+  "deckCards": {
+    "timeTravellers": {
+      "title": "Time Travellers",
+      "detail": "Kids · Flyers reading"
+    },
+    "animals": {
+      "title": "Talk About Animals",
+      "detail": "Primary · Full sentences"
+    },
+    "workplace": {
+      "title": "Workplace English",
+      "detail": "Workplace topic"
+    },
+    "travel": {
+      "title": "Travel English",
+      "detail": "Travel topic"
+    }
+  },
+  "lessonBuilder": {
+    "title": "Create your own English lesson",
+    "description": "Choose a learner and their current level, then tell us what they want to practise and what interests them.",
+    "audienceLabel": "Who is it for?",
+    "chooseAudience": "Choose a learner group",
+    "audiences": {
+      "child": "Children",
+      "teen": "Teens",
+      "adult": "Adults"
+    },
+    "levelLabel": "English level",
+    "chooseLevel": "Choose a level",
+    "levels": {
+      "beginner": "Complete beginner",
+      "basic": "Simple conversations",
+      "intermediate": "Everyday conversations",
+      "advanced": "Advanced expression"
+    },
+    "goalLabel": "Learning goal",
+    "goalPlaceholder": "For example, tell a story in the past tense",
+    "topicLabel": "Topic of interest",
+    "topicPlaceholder": "For example, dinosaurs and space",
+    "required": "Please complete this field.",
+    "generate": "Generate lesson",
+    "downloadSignedIn": "Download the PDF once your lesson is ready.",
+    "downloadSignedOut": "Start filling in the form, then sign in to download the PDF.",
+    "previewNote": "Lesson generation is not available yet. You can still edit your answers."
+  }
 }

@@ -124,7 +124,7 @@ function AccountForm({copy, locale, onAuthenticated}: Props) {
     });
   }
 
-  const theme = onAuthenticated ? 'account-ui account-form' : '';
+  const theme = onAuthenticated ? 'account-form' : '';
   const feedback = <>
     {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
     {notice && <p className="text-sm text-primary" role="status">{notice}</p>}
@@ -204,12 +204,12 @@ function AccountForm({copy, locale, onAuthenticated}: Props) {
           </div>
           {isRegister && <ContactFields copy={copy}/>}
           {feedback}
-          <Button type="submit" className="h-11 w-full rounded-full">{busy ? copy.busy : copy[mode]}</Button>
+          <Button type="submit" className="h-11 w-full">{busy ? copy.busy : copy[mode]}</Button>
         </fieldset>
       </form>
       <div className="mt-4 flex flex-wrap items-center justify-center text-sm text-muted-foreground">
         {isRegister ? copy.alreadyRegistered : copy.noAccount}
-        <Button type="button" variant="link" disabled={busy} className="h-auto px-2 py-1"
+        <Button type="button" variant="link" disabled={busy} className="h-auto px-2 py-1 text-brand-accent"
           onClick={() => {setMode(isRegister ? 'login' : 'register'); setError('');}}>
           {isRegister ? copy.login : copy.register}
         </Button>

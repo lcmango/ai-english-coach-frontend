@@ -69,18 +69,18 @@ export default function LessonPreview({view, copy, needs, tutorName}: {view: 'sa
       copy.recap,
     ];
     return <section className={`[&_h3]:flex [&_h3]:items-center [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold
-      [&_h3]:[margin:12px_0_4px] [margin:15px_0] rounded-[15px] bg-[#f0f5ee] dark:bg-[#17352b] overflow-hidden [padding:19px]
+      [&_h3]:[margin:12px_0_4px] [margin:15px_0] rounded-[15px] bg-brand-soft overflow-hidden [padding:19px]
       [&_h3]:gap-2`}><h3><BookOpen size={19}/>{needs.goal === null ? copy.outlineSample : copy.outlineTitle}</h3>
       {tutorName && <p className={trialStyles.trialCoachingNote}>{tutorName}</p>}
-      <ol className={`[&_p]:text-[color:var(--quiet)] [&_p]:text-[13px] grid gap-[13px] mt-[15px] [&_li]:flex [&_li]:gap-3
+      <ol className={`[&_p]:text-[color:var(--muted)] [&_p]:text-[13px] grid gap-[13px] mt-[15px] [&_li]:flex [&_li]:gap-3
         [&_li]:items-start [&_li>span]:flex-none [&_li>span]:min-w-[54px] [&_li>span]:[padding:3px_6px]
-        [&_li>span]:bg-[#daecdc] dark:[&_li>span]:bg-emerald-900 [&_li>span]:rounded-[6px] [&_li>span]:text-[12px] [&_li>span]:text-center`}>{steps.map((step, i) => <li key={step}>
+        [&_li>span]:bg-brand-selected [&_li>span]:rounded-[6px] [&_li>span]:text-[12px] [&_li>span]:text-center`}>{steps.map((step, i) => <li key={step}>
         <span>{[5, 15, 5][i]} {copy.minutes}</span><div><strong>{copy.outlineSteps[i]}</strong><p>{step}</p></div>
       </li>)}</ol></section>;
   }
   return <section className={`[&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [margin:15px_0]
-    rounded-[15px] bg-[#f0f5ee] dark:bg-[#17352b] overflow-hidden grid [grid-template-columns:.7fr_1.3fr]
-    [&>div:last-child]:[padding:19px] [&_small]:text-[color:var(--quiet)] [&_small]:text-[13px]
+    rounded-[15px] bg-brand-soft overflow-hidden grid [grid-template-columns:.7fr_1.3fr]
+    [&>div:last-child]:[padding:19px] [&_small]:text-[color:var(--muted)] [&_small]:text-[13px]
     [&_h3]:mt-[3px] [&_h3]:text-[20px] max-[650.01px]:grid-cols-1`}>
     <div className={"min-h-[160px] bg-center bg-cover max-[650.01px]:min-h-[115px] " + covers[goal]} aria-hidden="true"/>
     <div><small>{copy.sampleNote}</small><h3>{copy.phrases[goal]}</h3>

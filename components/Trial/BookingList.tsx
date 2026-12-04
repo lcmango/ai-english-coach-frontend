@@ -138,7 +138,7 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50"/>
-        <Dialog.Content className="account-ui fixed left-1/2 top-1/2 z-[51] grid max-h-[calc(100dvh_-_32px)] w-[calc(100%_-_32px)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl sm:p-6"
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[51] grid max-h-[calc(100dvh_-_32px)] w-[calc(100%_-_32px)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xl sm:p-6"
           onCloseAutoFocus={event => {
             event.preventDefault();
             calendarTrigger.current?.focus();
@@ -170,7 +170,7 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     }}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-black/50"/>
-        <AlertDialog.Content className="account-ui fixed left-1/2 top-1/2 z-[61] grid w-[calc(100%_-_32px)] max-w-[440px] max-h-[calc(100dvh_-_32px)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:p-6"
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-[61] grid w-[calc(100%_-_32px)] max-w-[440px] max-h-[calc(100dvh_-_32px)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:p-6"
           onEscapeKeyDown={event => {if (submitting.current) event.preventDefault();}}
           onCloseAutoFocus={event => {
             event.preventDefault();

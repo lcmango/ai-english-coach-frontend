@@ -117,7 +117,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const transcript = <div className="grid gap-2" role="log" aria-label={copy.advisor} aria-live="polite">
     {history.map((message, index) => <Fragment key={index}>
       {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
-      <p className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-[#dff5e7] text-[#175a40] dark:bg-emerald-800 dark:text-emerald-50"><span className="sr-only">{copy.you} </span>{message.user}</p>
+      <p className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</p>
       {message.advisor && <p ref={index === history.length - 1 ? latestReply : undefined}
         className={trialStyles.trialAdvisorBubble + ' trial-scroll-target'}>{message.advisor}</p>}
     </Fragment>)}
@@ -129,16 +129,16 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     </div>;
   }
 
-  return <section ref={section} className="trial-panel bg-white dark:bg-[#102a24] rounded-[25px] [box-shadow:0_18px_55px_#143b2420] overflow-hidden scroll-mt-[90px] max-[760px]:scroll-mt-[112px]" aria-labelledby="trial-advisor-name">
+  return <section ref={section} className="trial-panel bg-brand-panel rounded-[25px] [box-shadow:0_18px_55px_var(--brand-shadow)] overflow-hidden scroll-mt-[90px] max-[760px]:scroll-mt-[112px]" aria-labelledby="trial-advisor-name">
     <header className={`flex items-center [padding:12px_clamp(17px,_3.4vw,_42px)] gap-3
-      [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] max-[650.01px]:flex-wrap`}><span className="grid place-items-center size-9 rounded-xl bg-[#104533] text-[#b6f9cb]"><MessagesSquare size={23} aria-hidden="true"/></span>
+      [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] max-[650.01px]:flex-wrap`}><span className="grid place-items-center size-9 rounded-xl bg-brand-selected text-brand-accent"><MessagesSquare size={23} aria-hidden="true"/></span>
       <div><h2 id="trial-advisor-name">{copy.advisor}</h2></div>
       <ol className={`flex items-center [&_li]:flex [&_li]:items-center ml-auto gap-[14px] [&_li]:gap-[5px]
-        [&_li]:text-[12px] [&_li]:text-[#64736c] dark:[&_li]:text-emerald-100/75 [&_li]:whitespace-nowrap [&_span]:grid
+        [&_li]:text-[12px] [&_li]:text-brand-muted [&_li]:whitespace-nowrap [&_span]:grid
         [&_span]:place-items-center [&_span]:w-[21px] [&_span]:h-[21px] [&_span]:rounded-full
-        [&_span]:bg-[#eef1ed] dark:[&_span]:bg-emerald-950 [&_span]:text-[11px] [&_[data-reached=true]_span]:text-white dark:[&_[data-reached=true]_span]:text-emerald-950
-        [&_[data-reached=true]_span]:[background:var(--green)] [&_[aria-current]]:font-bold
-        [&_[aria-current]]:text-[color:var(--green)] max-[650.01px]:[flex-basis:100%]
+        [&_span]:bg-brand-soft [&_span]:text-[11px] [&_[data-reached=true]_span]:text-brand-on-action
+        [&_[data-reached=true]_span]:bg-brand-action [&_[aria-current]]:font-bold
+        [&_[aria-current]]:text-[color:var(--brand-accent)] max-[650.01px]:[flex-basis:100%]
         max-[650.01px]:[margin-left:0] max-[650.01px]:justify-between`}>{copy.steps.map((label, i) => <li key={label} aria-current={i === stage ? 'step' : undefined} data-reached={i <= stage}>
         <span>{i < stage || booking ? <Check size={12}/> : i + 1}</span>{label}</li>)}</ol>
     </header>
@@ -149,18 +149,18 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
       : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
         locale={locale} copy={copy} account={account} onBack={() => {setScheduledTutor(null); retry();}} onBooked={confirm}/>
       : <div className="trial-chat-content">
-          {history.length === 0 && <div className={`grid [grid-template-columns:1.4fr_1fr] min-h-[172px] bg-[#133f34] text-[#effcf2] rounded-[18px]
+          {history.length === 0 && <div className={`grid [grid-template-columns:1.4fr_1fr] min-h-[172px] border border-brand-line bg-brand-soft rounded-[18px]
             overflow-hidden [&>div:first-child]:[padding:clamp(14px,_2vw,_24px)] [&>div:first-child]:self-center
             [&_h3]:text-[clamp(20px,_2.35vw,_30px)] [&_h3]:font-[680] [&_h3]:leading-[1.2]
-            [&_h3]:[margin:12px_0_8px] [&_h3]:text-balance [&_p]:text-[#c5dbd0] [&_p]:text-[14px]
+            [&_h3]:[margin:12px_0_8px] [&_h3]:text-balance [&_p]:text-brand-muted [&_p]:text-[14px]
             max-[650.01px]:[grid-template-columns:1.5fr_.8fr] max-[650.01px]:min-h-[150px]`}>
-            <div><span className="grid place-items-center size-[34px] rounded-[11px] text-[#bbf8d5] bg-[#caffd71d]"><Headphones size={20}/></span><h3>{copy.hello}</h3><p>{copy.introText}</p></div>
-            <div className="[background:linear-gradient(90deg,#133f34,transparent_32%),url('/images/portrait-conversation.webp')_center_34%_/_cover]" aria-hidden="true"/></div>}
+            <div><span className="grid place-items-center size-[34px] rounded-[11px] text-brand-muted bg-brand-panel"><Headphones size={20}/></span><h3>{copy.hello}</h3><p>{copy.introText}</p></div>
+            <div className="[background:linear-gradient(90deg,var(--surface-soft),transparent_32%),url('/images/portrait-conversation.webp')_center_34%_/_cover]" aria-hidden="true"/></div>}
           {history.length > 0 && transcript}
-          <div ref={recommendations} className="trial-scroll-target [&_p]:mt-[7px] [&_p]:text-[color:var(--quiet)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
+          <div ref={recommendations} className="trial-scroll-target [&_p]:mt-[7px] [&_p]:text-[color:var(--muted)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
             {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : history.length > 0 && <h3>{prompt}</h3>}
           </div>
-          {!ready && <div className={trialStyles.trialChips + " " + "mt-3 [&_button]:bg-[#dcf4e3] dark:[&_button]:bg-emerald-900 [&_button]:font-[650]"}>
+          {!ready && <div className={trialStyles.trialChips + " " + "mt-3 [&_button]:bg-brand-selected [&_button]:font-[650]"}>
             {!needs.audience ? copy.audiences.map((label, i) => <button key={label} onClick={() => answer({audience: i === 0 ? 'child' : 'adult'}, label)}>{label}<ArrowRight size={15}/></button>)
             : needs.level === null ? copy.levels.map((label, i) => <button key={label} onClick={() => answer({level: i}, label)}>{label}</button>)
             : goalChoices.map(i => <button key={i} onClick={() => answer({goal: i}, copy.goals[i])}>{copy.goals[i]}</button>)}
@@ -184,8 +184,8 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
           </>}
           <div className={`flex items-center [&_button]:flex [&_button]:items-center flex-wrap gap-[10px]
             [&_button]:justify-center [&_button]:gap-[7px] [&_button]:[padding:9px_15px] [&_button]:rounded-full
-            [&_button]:bg-[#eef5ee] [&_button]:text-[color:var(--forest)] [&_button]:text-[14px]
-            [&_button:hover]:bg-[#d0ead9] [&_[aria-expanded=true]]:bg-[#d0ead9] mt-3 [&_button]:bg-[#f2f5f1] dark:[&_button]:bg-emerald-950 dark:[&_button:hover]:bg-emerald-900 dark:[&_[aria-expanded=true]]:bg-emerald-900`}>
+            [&_button]:bg-brand-soft [&_button]:text-[color:var(--ink)] [&_button]:text-[14px]
+            [&_button:hover]:bg-brand-selected [&_[aria-expanded=true]]:bg-brand-selected mt-3`}>
             <button aria-expanded={view === 'sample'} onClick={() => setView(view === 'sample' ? null : 'sample')}><Headphones size={16}/>{copy.sample}</button>
             <button aria-expanded={view === 'outline'} onClick={() => setView(view === 'outline' ? null : 'outline')}><BookOpen size={16}/>{copy.outline}</button>
           </div>

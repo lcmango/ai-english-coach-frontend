@@ -4,6 +4,7 @@ import {setRequestLocale} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import type {ReactNode} from 'react';
 import {routing} from '@/i18n/routing';
+import {restoreThemeScript} from '@/components/layout/theme';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -25,5 +26,8 @@ export default async function LocaleLayout({children, params}: {
   const {locale} = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  return <html lang={locale === 'zh' ? 'zh-CN' : 'en'}><body>{children}</body></html>;
+  return <html lang={locale === 'zh' ? 'zh-CN' : 'en'} suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{__html: restoreThemeScript}}/></head>
+    <body>{children}</body>
+  </html>;
 }
