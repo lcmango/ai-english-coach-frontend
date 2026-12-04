@@ -2,25 +2,37 @@
 
 import {trialStyles} from './trialStyles';
 import {Fragment, useEffect, useRef, useState} from 'react';
-import {ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
+import {ArrowDown, ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
 import {emptyNeeds, parseNeeds, type TrialCopy} from './trialUtils';
 import {useTutors} from '@/stores/trialStore';
 import type {TrialBooking, TrialDraft, Tutor} from '@/types/trial';
 import {specialtyGoal, tutorSpecialties} from '@/components/Tutor/tutorSpecialties';
 import type {AccountMessages} from '@/i18n/messages';
+import {useAccountSession} from '@/components/Account/AccountSession';
 import AdvisorComposer from './AdvisorComposer';
 import BookingReceipt from './BookingReceipt';
 import LessonPreview from './LessonPreview';
 import MyBookings from './MyBookings';
 import TrialBookingStep from './TrialBookingStep';
+import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import TutorMatches from './TutorMatches';
 
 type Exchange = {question?: string; user: string; advisor: string};
 type View = 'sample' | 'outline' | null;
 
+function nearChatEnd(area: HTMLDivElement, latest?: HTMLElement | null) {
+  if (area.scrollHeight - area.scrollTop - area.clientHeight <= 48) return true;
+  if (!latest) return false;
+  // 推荐卡在消息下方，读到最后一条消息时也算回到了最新。
+  const viewport = area.getBoundingClientRect();
+  const messageEnd = latest.getBoundingClientRect().bottom;
+  return messageEnd >= viewport.top && messageEnd <= viewport.bottom;
+}
+
 // 保留原有顾问、老师推荐、独立排期和回执四种界面。仅由真实接口提供老师和预约数据。
 export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; account: AccountMessages; locale: string}) {
   const {result, retry} = useTutors();
+  const {user, phase} = useAccountSession();
   const [needs, setNeeds] = useState<TrialDraft>(emptyNeeds);
   const [history, setHistory] = useState<Exchange[]>([]);
   const [teacherChoice, setTeacherChoice] = useState<string | null>(null);
@@ -28,9 +40,14 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const [scheduledTutor, setScheduledTutor] = useState<Tutor | null>(null);
   const [booking, setBooking] = useState<TrialBooking | null>(null);
   const [showBookings, setShowBookings] = useState(false);
+  const [showBookingsLogin, setShowBookingsLogin] = useState(false);
+  const [showLatest, setShowLatest] = useState(false);
   const section = useRef<HTMLElement>(null);
+  const bookingsButton = useRef<HTMLButtonElement>(null);
+  const bookingsPanel = useRef<HTMLDivElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
   const latestReply = useRef<HTMLParagraphElement>(null);
+  const followMessage = useRef(true);
   const recommendations = useRef<HTMLDivElement>(null);
   const {audience, level, goal} = needs;
   const ready = audience !== null && level !== null && goal !== null;
@@ -40,32 +57,60 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   // 保留原版三张推荐卡，优先匹配学习目标，其余已上架老师仍可查看。
   const tutors = [...allTutors].sort((left, right) => Number(matchesGoal(right)) - Number(matchesGoal(left)));
   const teacher = tutors.find(tutor => tutor.id === teacherChoice) ?? tutors[0];
-  const stage = booking || scheduledTutor ? 2 : ready ? 1 : 0;
+  const scheduling = ready && scheduledTutor !== null;
+  const stage = booking || scheduling ? 2 : ready ? 1 : 0;
   const prompt = !audience ? copy.hello : level === null ? copy.levelPrompt : copy.goalPrompt;
 
   useEffect(() => {
-    // 桌面聊天跟随最新内容，窄屏对话区域随页面展开，不创建第二条滚动条。
     const area = conversation.current;
-    if (area && !ready) area.scrollTop = area.scrollHeight;
-  }, [history, ready, view]);
+    if (!area || scheduling || booking) return;
+    if (getComputedStyle(area).overflowY !== 'auto') {
+      if (ready) latestReply.current?.scrollIntoView({block: 'nearest'});
+      return;
+    }
+    if (!followMessage.current) return;
+    if (ready) latestReply.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});
+    else area.scrollTop = area.scrollHeight;
+  }, [history, ready, scheduling, booking]);
 
   useEffect(() => {
-    // 选老师后仍可追问，最新顾问回复留在连贯的聊天记录里。
-    if (ready) latestReply.current?.scrollIntoView({block: 'nearest'});
-  }, [history, ready]);
+    // 正在跟随对话时，把展开的试听示例或大纲带入聊天视野。
+    const area = conversation.current;
+    if (view && area && !ready && followMessage.current && getComputedStyle(area).overflowY === 'auto') {
+      area.scrollTop = area.scrollHeight;
+    }
+  }, [view, ready]);
 
   useEffect(() => {
-    // 先切换内容，再在同一个滚动区定位排期、回执或推荐老师。
-    if (booking || scheduledTutor) {
+    // 排期随整页滚动，进入时对齐卡片顶部；返回后在聊天滚动区定位推荐。
+    if (scheduling) {
+      section.current?.scrollIntoView({block: 'start', behavior: 'instant'});
+    } else if (booking) {
       if (conversation.current) conversation.current.scrollTop = 0;
       section.current?.scrollIntoView({block: 'nearest'});
     } else if (ready && !showBookings) {
       recommendations.current?.scrollIntoView({block: 'start'});
     }
-  }, [booking, scheduledTutor, ready, showBookings]);
+  }, [booking, scheduling, ready, showBookings]);
 
   function append(user: string, advisor = '', question?: string) {
+    // 在插入消息前记录滚动位置，避免新增内容把原本在底部的用户误判为正在翻历史。
+    const area = conversation.current;
+    followMessage.current = !area || getComputedStyle(area).overflowY !== 'auto'
+      || nearChatEnd(area, ready ? latestReply.current : null);
+    setShowLatest(!followMessage.current);
     setHistory(previous => [...previous, {question, user, advisor}]);
+  }
+
+  function jumpToLatest() {
+    const area = conversation.current;
+    if (!area) return;
+    followMessage.current = true;
+    // 快捷按钮消失前把焦点交给消息区，键盘用户可以继续翻阅。
+    area.focus({preventScroll: true});
+    if (ready) latestReply.current?.scrollIntoView({block: 'nearest'});
+    else area.scrollTop = area.scrollHeight;
+    setShowLatest(false);
   }
   function answer(update: Partial<TrialDraft>, text: string) {
     append(text, '', ready ? undefined : prompt);
@@ -77,6 +122,8 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     setNeeds(emptyNeeds);
     setTeacherChoice(null);
     setHistory([]);
+    followMessage.current = true;
+    setShowLatest(false);
     setBooking(null);
     setScheduledTutor(null);
     setView(null);
@@ -84,6 +131,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   function openSchedule(tutor: Tutor) {
     setTeacherChoice(tutor.id);
     setView(null);
+    setShowLatest(false);
     setScheduledTutor(tutor);
   }
   function confirm(booking: TrialBooking) {
@@ -117,19 +165,26 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const transcript = <div className="grid gap-2" role="log" aria-label={copy.advisor} aria-live="polite">
     {history.map((message, index) => <Fragment key={index}>
       {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
-      <p className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</p>
+      <p ref={!message.advisor && index === history.length - 1 ? latestReply : undefined}
+        className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</p>
       {message.advisor && <p ref={index === history.length - 1 ? latestReply : undefined}
         className={trialStyles.trialAdvisorBubble + ' trial-scroll-target'}>{message.advisor}</p>}
     </Fragment>)}
   </div>;
 
-  if (showBookings) {
-    return <div className="trial-panel trial-panel-scroll">
+  return <>
+    <AccountLoginDialog open={showBookingsLogin} onOpenChange={setShowBookingsLogin}
+      title={copy.myBookings} description={copy.loginToView} closeLabel={copy.close}
+      account={account} locale={locale} onAuthenticated={() => {
+        setShowBookingsLogin(false);
+        setShowBookings(true);
+      }} onCloseFocus={() => {
+        // 取消时聊天区仍在原位；登录成功后把焦点移入预约面板。
+        (bookingsPanel.current ?? bookingsButton.current)?.focus({preventScroll: true});
+      }}/>
+    {showBookings ? <div ref={bookingsPanel} tabIndex={-1} className="trial-panel trial-panel-scroll">
       <MyBookings copy={copy} account={account} locale={locale} onBack={() => setShowBookings(false)}/>
-    </div>;
-  }
-
-  return <section ref={section} className="trial-panel bg-brand-panel rounded-[25px] [box-shadow:0_18px_55px_var(--brand-shadow)] overflow-hidden scroll-mt-[90px] max-[760px]:scroll-mt-[112px]" aria-labelledby="trial-advisor-name">
+    </div> : <section ref={section} data-scheduling={scheduling ? '' : undefined} className="trial-panel bg-brand-panel rounded-[25px] [box-shadow:0_18px_55px_var(--brand-shadow)] overflow-clip scroll-mt-[90px] max-[760px]:scroll-mt-[112px]" aria-labelledby="trial-advisor-name">
     <header className={`flex items-center [padding:12px_clamp(17px,_3.4vw,_42px)] gap-3
       [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] max-[650.01px]:flex-wrap`}><span className="grid place-items-center size-9 rounded-xl bg-brand-selected text-brand-accent"><MessagesSquare size={23} aria-hidden="true"/></span>
       <div><h2 id="trial-advisor-name">{copy.advisor}</h2></div>
@@ -143,8 +198,11 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
         <span>{i < stage || booking ? <Check size={12}/> : i + 1}</span>{label}</li>)}</ol>
     </header>
 
-    {/* 聊天、老师、排期和回执共用卡片里唯一的滚动容器。 */}
-    <div ref={conversation} className="trial-panel-scroll">
+    {/* 排期沿用卡片外观，内容随页面展开，方便查看完整月历。 */}
+    <div ref={conversation} className={scheduling ? undefined : booking ? 'trial-panel-scroll' : 'trial-panel-scroll trial-chat-scroll'}
+      tabIndex={stage !== 2 ? -1 : undefined} onScroll={event => {
+        if (showLatest && nearChatEnd(event.currentTarget, ready ? latestReply.current : null)) setShowLatest(false);
+      }}>
       {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale} onRestart={restart}/>
       : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
         locale={locale} copy={copy} account={account} onBack={() => {setScheduledTutor(null); retry();}} onBooked={confirm}/>
@@ -192,9 +250,17 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
           {view && <LessonPreview view={view} copy={copy} needs={needs} tutorName={ready ? teacher?.name : undefined}/>}
       </div>}
     </div>
-    {stage !== 2 && <div className="trial-chat-footer">
+    {stage !== 2 && <div className="trial-chat-footer relative">
+        {showLatest && <button type="button"
+          className="trial-chat-latest absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-line bg-brand-panel px-3 py-2 text-xs font-semibold text-brand-accent shadow-sm hover:bg-brand-selected"
+          onClick={jumpToLatest}><ArrowDown size={14} aria-hidden="true"/>{copy.backToLatest}</button>}
         <AdvisorComposer copy={copy} locale={locale} onSend={send}/>
-        <button type="button" className={trialStyles.trialTextButton + ' mt-1'} onClick={() => setShowBookings(true)}>{copy.myBookings}</button>
+        <button ref={bookingsButton} type="button" className={trialStyles.trialTextButton + ' mt-1'} onClick={() => {
+          // 已确认登录才切换页面；其余状态由弹窗重新核对会话。
+          if (phase === 'ready' && user) setShowBookings(true);
+          else setShowBookingsLogin(true);
+        }}>{copy.myBookings}</button>
     </div>}
-  </section>;
+  </section>}
+  </>;
 }

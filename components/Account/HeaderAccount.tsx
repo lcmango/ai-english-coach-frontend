@@ -9,9 +9,11 @@ import {useAccountSession} from './AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import AccountAvatar from './AccountAvatar';
 
-export default function HeaderAccount({href, copy, current, signOutHref, bookingsLabel, bookingsHref, bookingsCurrent}: {
+export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, bookingsLabel, bookingsHref, bookingsCurrent}: {
   href: string;
   copy: AccountMessages;
+  loginHref: string;
+  loginCurrent: boolean;
   current: boolean;
   signOutHref?: string;
   bookingsLabel: string;
@@ -22,15 +24,20 @@ export default function HeaderAccount({href, copy, current, signOutHref, booking
   const {user, phase, busy, logout} = useAccountSession();
   const [error, setError] = useState(false);
 
-  // 会话确认前保留位置，避免已登录用户刷新时闪现「登录」。
-  if (phase === 'checking') {
-    return <span aria-hidden="true" className="inline-block h-9 w-12"/>;
-  }
+  const loginClass = 'inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border px-3 text-sm font-semibold max-[760px]:text-xs';
 
+  // 占位用本地化按钮文字撑出相同宽度，刷新时提供反馈并减少页头位移。
+  if (phase === 'checking') return loginCurrent ? null : <span role="status"
+    className={loginClass + ' relative border-transparent bg-brand-soft motion-safe:animate-pulse'}>
+    <span aria-hidden="true" className="invisible">{copy.login}</span>
+    <span className="sr-only">{copy.loading}</span>
+  </span>;
+
+  // 登录页和账户设置使用各自的链接，预约流程内仍使用原地登录。
   if (!user) {
-    if (current) return null;
-    // 登录与试听按钮等高，用细描边突出账户入口。
-    return <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-brand-line px-3 text-sm font-semibold text-brand-accent hover:bg-brand-soft max-[760px]:text-xs" href={href}>
+    if (loginCurrent) return null;
+    return <Link href={phase === 'failed' ? href : loginHref}
+      className={loginClass + ' border-brand-line text-brand-accent hover:bg-brand-soft'}>
       {phase === 'failed' ? copy.entry : copy.login}
     </Link>;
   }

@@ -41,8 +41,8 @@ const loadBookings = (_key: string, signal: AbortSignal) => trialService.list(si
 
 export const useTutors = () => useTrialQuery(loadTutors);
 export const useAvailability = (id: string) => useTrialQuery(tutorService.availability, id);
-export function useMyBookings() {
-  const {result, retry, updateReady} = useTrialQuery(loadBookings);
+export function useMyBookings(accountId: string) {
+  const {result, retry, updateReady} = useTrialQuery(loadBookings, accountId);
 
   // 以取消接口返回的回执替换对应记录，保留其余预约和当前滚动位置。
   function replaceBooking(booking: TrialBooking) {

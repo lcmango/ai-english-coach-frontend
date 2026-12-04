@@ -1,4 +1,3 @@
-import {AccountSessionProvider} from '@/components/Account/AccountSession';
 import SiteHeader from '@/components/layout/SiteHeader';
 import {homeStyles} from './homeStyles';
 import Link from 'next/link';
@@ -23,38 +22,35 @@ export default async function HomePage({locale}: {locale: string}) {
   };
 
   return <>
-    {/* 页头和教材表单共享会话状态。 */}
-    <AccountSessionProvider>
-      <SiteHeader locale={locale} page="home" messages={messages}/>
-      <main className="home-content">
-        <section className="home-hero-section" aria-labelledby="hero-title">
-          <HeroParticles/>
-          <div className={homeStyles.shell + ' home-hero'}>
-            <div>
-              <p className="mb-3 text-sm font-medium text-brand-muted">{t.eyebrow}</p>
-              <h1 id="hero-title" className="home-title">{t.headline}</h1>
-              <p className="mt-5 max-w-[34rem] text-pretty text-lg leading-relaxed text-brand-muted">{t.tagline}</p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link className={homeStyles.primary} href={'/' + locale + '/trial'}>{trial.entry}<ArrowRight size={17} aria-hidden="true"/></Link>
-                <a className="inline-flex items-center gap-2 py-2 text-sm font-medium underline-offset-4 hover:underline" href="#materials">{t.cta}<ArrowDown size={15} aria-hidden="true"/></a>
-              </div>
+    <SiteHeader locale={locale} page="home" messages={messages}/>
+    <main className="home-content">
+      <section className="home-hero-section" aria-labelledby="hero-title">
+        <HeroParticles/>
+        <div className={homeStyles.shell + ' home-hero'}>
+          <div>
+            <p className="mb-3 text-sm font-medium text-brand-muted">{t.eyebrow}</p>
+            <h1 id="hero-title" className="home-title">{t.headline}</h1>
+            <p className="mt-5 max-w-[34rem] text-pretty text-lg leading-relaxed text-brand-muted">{t.tagline}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link className={homeStyles.primary} href={'/' + locale + '/trial'}>{trial.entry}<ArrowRight size={17} aria-hidden="true"/></Link>
+              <a className="inline-flex items-center gap-2 py-2 text-sm font-medium underline-offset-4 hover:underline" href="#materials">{t.cta}<ArrowDown size={15} aria-hidden="true"/></a>
             </div>
-            <LessonDeck copy={{
-              deckLabel: t.deckLabel,
-              deckCards: t.deckCards,
-              deckDownload: t.deckDownload,
-            }}/>
           </div>
-        </section>
-        <div className="bg-brand-panel">
-          <div className={homeStyles.shell + ' home-section'}>
-            <LessonDemo copy={t.lessonBuilder}/>
-          </div>
+          <LessonDeck copy={{
+            deckLabel: t.deckLabel,
+            deckCards: t.deckCards,
+            deckDownload: t.deckDownload,
+          }}/>
         </div>
-        <TeacherCarousel copy={t} specialties={trial.goals}/>
-      </main>
-    </AccountSessionProvider>
-    <footer className={homeStyles.shell + " " + "border-t border-brand-line flex justify-between items-center gap-3 py-[21px] text-brand-muted text-[13px] [&_a]:inline-flex [&_a]:items-center [&_a]:gap-[5px] [&_span]:tracking-[.18em]"}>
+      </section>
+      <div className="bg-brand-panel">
+        <div className={homeStyles.shell + ' home-section'}>
+          <LessonDemo copy={t.lessonBuilder}/>
+        </div>
+      </div>
+      <TeacherCarousel copy={t} specialties={trial.goals}/>
+    </main>
+    <footer className={homeStyles.shell + " " + "flex justify-between items-center gap-3 py-[21px] text-brand-muted text-[13px] [&_a]:inline-flex [&_a]:items-center [&_a]:gap-[5px] [&_span]:tracking-[.18em]"}>
       <span>Popcorn</span>
       <nav className="flex flex-wrap justify-end gap-[8px_18px]">
         <a href="#hero-title">{t.title}</a>

@@ -1,13 +1,14 @@
 'use client';
 
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import {ArrowLeft} from 'lucide-react';
-import StudentAccount from '@/components/Account/StudentAccount';
+import {useAccountSession} from '@/components/Account/AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import type {TrialCopy} from './trialUtils';
 import {trialStyles} from './trialStyles';
 import {useAvailability, useTrialBooking} from '@/stores/trialStore';
 import type {TrialBooking, TrialNeeds, TrialSlot, Tutor} from '@/types/trial';
+import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import TrialSchedule from './TrialSchedule';
 import TutorAvatar from './TutorAvatar';
 
@@ -18,6 +19,9 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
 }) {
   const {result, retry} = useAvailability(tutor.id);
   const {busy, submit} = useTrialBooking();
+  const {phase, user} = useAccountSession();
+  const needsLogin = phase === 'ready' && !user;
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<TrialSlot | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [notice, setNotice] = useState<'expired' | 'bookingError' | null>(null);
@@ -41,6 +45,11 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
       return;
     }
     setNotice(null);
+    // 已知是访客时直接打开登录框；提交返回 401 时也走同一流程，处理会话过期。
+    if (needsLogin) {
+      setShowLogin(true);
+      return;
+    }
     const response = await submit(selected.id, needs);
     if (!response) return;
     if (response.booking) onBooked(response.booking);
@@ -49,7 +58,8 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
     else setNotice('bookingError');
   }
 
-  return <div className={trialStyles.trialBody}>
+  // 顾问标题栏已有底部留白，排期入口单独收紧顶部间距。
+  return <div className="px-[clamp(19px,_3.4vw,_42px)] pb-[clamp(19px,_3.4vw,_42px)] pt-2">
     <button type="button" className={trialStyles.trialTextButton} disabled={busy || showLogin} onClick={onBack}>
       <ArrowLeft size={16}/>{copy.changeTeacher}
     </button>
@@ -65,11 +75,11 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
     </>}
     {result.phase === 'ready' && (result.data.length === 0 ? <p>{copy.scheduleEmpty}</p> :
       <TrialSchedule slots={result.data} selected={selected} copy={copy} locale={locale}
-        disabled={busy || showLogin} busy={busy} onSelect={choose} onConfirm={() => void confirm()}/>)}
-    {showLogin && <div className="mt-4 grid gap-2">
-      <h3 className="text-lg font-semibold">{copy.loginToBook}</h3>
-      <StudentAccount copy={account} locale={locale} onAuthenticated={() => setShowLogin(false)}/>
-      <button type="button" className={trialStyles.trialTextButton} onClick={() => setShowLogin(false)}>{copy.close}</button>
-    </div>}
+        disabled={busy} busy={busy} needsLogin={needsLogin} confirmButton={confirmButton}
+        onSelect={choose} onConfirm={() => void confirm()}/>)}
+    <AccountLoginDialog open={showLogin} onOpenChange={setShowLogin}
+      title={copy.loginToBook} description={copy.loginToBookNote} closeLabel={copy.close}
+      account={account} locale={locale} onAuthenticated={() => setShowLogin(false)}
+      onCloseFocus={() => confirmButton.current?.focus({preventScroll: true})}/>
   </div>;
 }

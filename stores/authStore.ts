@@ -3,19 +3,20 @@
 import {useCallback, useEffect, useState} from 'react';
 import {authService} from '@/services/authService';
 import {ApiHttpError} from '@/services/api';
-import type {AuthUser, ContactInput} from '@/types/auth';
+import type {AuthUser, ContactInput, InitialAccountSession} from '@/types/auth';
 
 // checking 和 failed 分别对应首次读取或重试中，以及暂时无法确认会话。
 type SessionPhase = 'checking' | 'failed' | 'ready';
 
-// 账户页通过此 Hook 管理会话。用户资料保存在内存中，刷新后通过 /me 恢复。
-export function useAuthStore() {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [phase, setPhase] = useState<SessionPhase>('checking');
+// 页面首屏沿用服务端确认的会话；弹窗和手动重试仍通过 /me 查询。
+export function useAuthStore(initialSession?: InitialAccountSession) {
+  const [user, setUser] = useState<AuthUser | null>(initialSession?.user ?? null);
+  const [phase, setPhase] = useState<SessionPhase>(initialSession?.phase ?? 'checking');
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (attempt === 0 && initialSession) return;
     let active = true;
     authService.me().then(account => {
       if (!active) return;
@@ -29,7 +30,13 @@ export function useAuthStore() {
     });
     // 页面卸载或发起下一次查询后，丢弃旧查询结果。
     return () => {active = false;};
-  }, [attempt]);
+  }, [attempt, initialSession]);
+
+  // 弹窗已经取得有效账户，直接同步给页头，避免成功登录后再闪回加载态。
+  const acceptSession = useCallback((account: AuthUser) => {
+    setUser(account);
+    setPhase('ready');
+  }, []);
 
   // 立即恢复加载界面，并让 effect 重新读取后端会话。
   const retrySession = useCallback(() => {
@@ -56,6 +63,7 @@ export function useAuthStore() {
     phase,
     busy,
     retrySession,
+    acceptSession,
     // 登录和注册成功后，直接使用响应中的账户资料更新界面。
     login: (identifier: string, password: string) => run(async () => {
       setUser(await authService.login(identifier, password));

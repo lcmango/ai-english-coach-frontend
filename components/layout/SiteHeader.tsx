@@ -8,7 +8,7 @@ import {brandStyles} from './brandStyles';
 
 export default function SiteHeader({locale, page, messages}: {
   locale: string;
-  page: 'home' | 'account' | 'trial' | 'bookings';
+  page: 'home' | 'login' | 'account' | 'trial' | 'bookings';
   messages: Pick<AppMessages, 'common' | 'home' | 'trial' | 'account'>;
 }) {
   const {common, home, trial, account} = messages;
@@ -38,7 +38,8 @@ export default function SiteHeader({locale, page, messages}: {
         </Link>
       </div>
       <div className="min-w-0 max-[760px]:col-span-2 max-[760px]:col-start-2 max-[760px]:row-start-2 max-[760px]:justify-self-end">
-        <HeaderAccount href={homeHref + '/account'} copy={account} bookingsLabel={trial.myBookings} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
+        <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
+          copy={account} bookingsLabel={trial.myBookings} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
           current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' ? homeHref : undefined}/>
       </div>
       {/* 试听是页头的主操作，沿用首页的品牌黄色和小圆角。 */}

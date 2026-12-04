@@ -1,18 +1,16 @@
 import {getMessages} from 'next-intl/server';
 import type {AppMessages} from '@/i18n/messages';
 import SiteHeader from '@/components/layout/SiteHeader';
-import {AccountSessionProvider} from './AccountSession';
 import StudentAccount from './StudentAccount';
 
-export default async function AccountPage({locale}: {locale: string}) {
+export default async function AccountPage({locale, page}: {locale: string; page: 'login' | 'account'}) {
   const messages = await getMessages() as AppMessages;
 
-  return <AccountSessionProvider>
-    <div className="booking-surface min-h-svh">
-      <SiteHeader locale={locale} page="account" messages={messages}/>
-      <main className="account-form mx-auto w-full max-w-3xl px-5 pt-[clamp(36px,6vw,88px)] pb-16">
-        <StudentAccount copy={messages.account} locale={locale}/>
-      </main>
-    </div>
-  </AccountSessionProvider>;
+  return <div className="booking-surface flex min-h-svh flex-col">
+    <SiteHeader locale={locale} page={page} messages={messages}/>
+    {/* 登录卡片在页头下方的可用空间内居中，内容过高时由页面自然撑开。 */}
+    <main className="account-form mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 py-[clamp(24px,7vh,68px)]">
+      <StudentAccount copy={messages.account} locale={locale} page={page}/>
+    </main>
+  </div>;
 }

@@ -4,6 +4,7 @@
   "title": "找到适合你的外教",
   "subtitle": "聊聊你的英语目标，再选一节想试的课。",
   "advisor": "课程顾问",
+  "backToLatest": "回到最新",
   "steps": [
     "聊需求",
     "选外教",
@@ -104,6 +105,9 @@
   "micStop": "结束语音输入",
   "micError": "语音输入不可用，请使用文字输入。",
   "loginToBook": "登录后确认预约",
+  "loginAndContinue": "登录并继续预约",
+  "loginToBookNote": "已选老师和时段会保留。登录后，请确认预约。",
+  "pickTime": "请选择试听时段",
   "loginToView": "请登录后查看预约。",
   "myBookings": "我的预约",
   "backToTrial": "返回试听预约",

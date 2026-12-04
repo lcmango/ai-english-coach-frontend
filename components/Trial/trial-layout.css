@@ -6,18 +6,22 @@
   padding: 0 clamp(17px, 3.4vw, 42px) 12px;
 }
 
-/* 桌面把高度分给页头和顾问卡片，只有卡片内容可以滚动。
-   步骤条与输入框是滚动区的兄弟节点，内容再长也不改变它们的位置。 */
+.trial-chat-latest {
+  display: none;
+}
+
+/* 桌面聊天时限制卡片高度，让步骤条和输入框留在原位。
+   进入排期后解除整页高度约束，展开的月历随页面滚动。 */
 @media (min-width: 761px) and (min-height: 640px) {
-  .trial-page {
+  .trial-page:not(:has(.trial-panel[data-scheduling])) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
     overflow: clip;
   }
 
-  .trial-main,
-  .trial-panel:not(.trial-panel-scroll) {
+  .trial-page:not(:has(.trial-panel[data-scheduling])) .trial-main,
+  .trial-panel:not(.trial-panel-scroll, [data-scheduling]) {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -36,6 +40,17 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+  }
+
+  /* 只弱化桌面聊天的滚动条，保留可拖动的滑块与系统高对比度支持。 */
+  .trial-chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 52%, var(--surface)) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  .trial-chat-latest {
+    display: inline-flex;
   }
 
   .trial-scroll-target {

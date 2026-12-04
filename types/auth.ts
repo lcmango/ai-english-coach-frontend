@@ -12,3 +12,7 @@ export type AuthUser = {
   phone?: string;
   contact?: AuthContact;
 };
+
+export type InitialAccountSession =
+  | {phase: 'ready'; user: AuthUser | null}
+  | {phase: 'failed'; user: null};

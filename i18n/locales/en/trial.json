@@ -4,6 +4,7 @@
   "title": "Find your English tutor",
   "subtitle": "Tell us your goals and choose a class to try.",
   "advisor": "Lesson advisor",
+  "backToLatest": "Back to latest",
   "steps": [
     "Your goals",
     "Your tutor",
@@ -104,6 +105,9 @@
   "micStop": "Stop voice input",
   "micError": "Voice input is unavailable. Please type your message.",
   "loginToBook": "Sign in to confirm your booking",
+  "loginAndContinue": "Sign in to continue",
+  "loginToBookNote": "Your tutor and time selection will be kept. Sign in, then confirm your booking.",
+  "pickTime": "Choose a trial lesson time",
   "loginToView": "Sign in to see your bookings.",
   "myBookings": "My bookings",
   "backToTrial": "Back to trial booking",

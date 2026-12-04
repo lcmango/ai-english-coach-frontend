@@ -1,14 +1,15 @@
 'use client';
 
 import {trialStyles} from './trialStyles';
-import {useMemo, useState} from 'react';
+import {useMemo, useState, type Ref} from 'react';
 import {CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3} from 'lucide-react';
 import {calendarMonth, dateKey, formatSlotTime, type TrialCopy} from './trialUtils';
 import type {TrialSlot} from '@/types/trial';
 
 // 快捷时段和月历使用同一批后端时段，以设备本地日期展示，以 UUID 保存选择。
-export default function TrialSchedule({slots, selected, locale, copy, disabled, busy, onSelect, onConfirm}: {
+export default function TrialSchedule({slots, selected, locale, copy, disabled, busy, needsLogin, confirmButton, onSelect, onConfirm}: {
   slots: TrialSlot[]; selected: TrialSlot | null; locale: string; copy: TrialCopy; disabled: boolean; busy: boolean;
+  needsLogin: boolean; confirmButton: Ref<HTMLButtonElement>;
   onSelect: (slot: TrialSlot | null) => void; onConfirm: () => void;
 }) {
   const start = (slot: TrialSlot) => new Date(slot.starts_at);
@@ -90,10 +91,15 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
         {(byDay.get(day) ?? []).map(time => <button key={time.id} aria-pressed={time.id === selected?.id} disabled={disabled} onClick={() => chooseTime(time)}>{formatSlotTime(time, locale)}</button>)}
       </fieldset>
     </div>}
-    <div className={`flex items-center justify-between gap-3 [border-top:1px_solid_var(--line)] mt-[15px] pt-4
-      [&_span]:flex [&_span]:items-center [&_span]:gap-2 [&_span]:text-[color:var(--muted)]
-      [&_span]:text-[13px] max-[650.01px]:items-start max-[650.01px]:flex-col`}><span>{selected && <><Clock3 size={16}/>{dateLabel(start(selected))} · {formatSlotTime(selected, locale)}</>}</span>
-      <button className={trialStyles.trialPrimary} disabled={selected === null || disabled} onClick={onConfirm}>{busy ? copy.bookingBusy : copy.confirm}</button>
+    {/* 排期随整页滚动，操作栏贴住视窗底边，滚到日历末尾后回到正常文档位置。 */}
+    <div className="sticky bottom-0 z-10 mt-[15px] flex flex-wrap items-center justify-between gap-2 bg-brand-panel py-3">
+      <span className="flex items-center gap-2 text-[13px] text-brand-muted" aria-live="polite">
+        {selected ? <><Clock3 size={16} className="shrink-0" aria-hidden="true"/>{dateLabel(start(selected))} · {formatSlotTime(selected, locale)}</> : copy.pickTime}
+      </span>
+      <button ref={confirmButton} type="button" className={trialStyles.trialPrimary + ' max-[650px]:w-full'}
+        disabled={selected === null || disabled} onClick={onConfirm}>
+        {busy ? copy.bookingBusy : needsLogin ? copy.loginAndContinue : copy.confirm}
+      </button>
     </div>
   </section>;
 }
