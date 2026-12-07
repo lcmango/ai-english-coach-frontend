@@ -3,6 +3,7 @@
 import AccountAvatar from './AccountAvatar';
 import Image from 'next/image';
 import {LogOut} from 'lucide-react';
+import {Tabs} from 'radix-ui';
 import {useRouter} from 'next/navigation';
 import {type FormEvent, useCallback, useEffect, useId, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
@@ -227,65 +228,63 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
 
   if (user) {
     return <section className="mx-auto w-full max-w-xl text-foreground" aria-labelledby={id + '-title'}>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 id={id + '-title'} className="text-[clamp(1.5rem,4vw,1.875rem)] font-semibold tracking-tight">{copy.title}</h1>
-        <Button type="button" variant="ghost" className="text-brand-muted hover:text-brand-accent" disabled={busy}
-          onClick={() => void act(logout, 'logout')}><LogOut size={16} aria-hidden="true"/>{copy.logout}</Button>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <AccountAvatar username={user.username} className="size-12 text-base"/>
+          <h1 id={id + '-title'} className="text-2xl font-semibold tracking-tight sm:text-3xl">{copy.settings}</h1>
+        </div>
+        <Button type="button" variant="ghost" className="h-11 text-muted-foreground" disabled={busy}
+          onClick={() => void act(logout, 'logout')}><LogOut aria-hidden="true"/>{copy.logout}</Button>
       </header>
-      {feedbackArea === 'logout' && feedback}
-      <div className="grid gap-5 sm:gap-6">
-        <Card className="gap-5 rounded-3xl border-0 bg-brand-panel [box-shadow:0_12px_36px_var(--brand-shadow)]">
-          <CardHeader>
-            <CardTitle><h2>{copy.profile}</h2></CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-5">
-            <div className="flex min-w-0 items-center gap-3 [&>span]:size-11">
-              <AccountAvatar username={user.username}/>
-              <p className="min-w-0 wrap-anywhere text-lg font-semibold">{user.username || copy.entry}</p>
-            </div>
-            <form key={user.id + ':' + profileRevision} onSubmit={submitProfile}>
-              <fieldset disabled={busy} className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor={id + '-username'}>{copy.username}</Label>
-                  <Input id={id + '-username'} className="h-11" name="username" autoComplete="username"
-                    autoCapitalize="none" spellCheck={false} required={Boolean(user.username)} defaultValue={user.username}/>
-                </div>
-                <ContactFields initial={user.contact} required={Boolean(user.contact)} copy={copy}/>
-                {user.contact && <p className="text-sm text-brand-muted">
-                  {user.contact.verified ? copy.verified : copy.unverified}
+      {feedbackArea === 'logout' && <div className="mt-3">{feedback}</div>}
+      {/* 标签切换时保留资料草稿。密码页离开后卸载，返回时需重新输入。 */}
+      <Tabs.Root defaultValue="profile" activationMode="manual" className="mt-6 min-w-0">
+        {/* 导航和表单使用同一列，选中标签用底色区分，表单分组用间距区分。 */}
+        <Tabs.List aria-label={copy.settings} className="mb-7 flex flex-wrap gap-2">
+          {(['profile', 'security'] as const).map(tab =>
+            <Tabs.Trigger key={tab} value={tab}
+              className="min-h-11 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground data-[state=active]:bg-brand-selected data-[state=active]:text-brand-accent">
+              {copy[tab]}
+            </Tabs.Trigger>)}
+        </Tabs.List>
+        <Tabs.Content value="profile" forceMount className="data-[state=inactive]:hidden">
+          <form key={user.id + ':' + profileRevision} onSubmit={submitProfile}>
+            <fieldset disabled={busy} className="grid gap-5">
+              <div className="grid gap-2">
+                <Label htmlFor={id + '-username'}>{copy.username}</Label>
+                <Input id={id + '-username'} className="h-11" name="username" autoComplete="username"
+                  autoCapitalize="none" spellCheck={false} required={Boolean(user.username)} defaultValue={user.username}/>
+              </div>
+              <ContactFields initial={user.contact} required={Boolean(user.contact)} copy={copy}/>
+              {feedbackArea === 'profile' && feedback}
+              <Button type="submit" className="h-11 w-fit">{busy && feedbackArea === 'profile' ? copy.busy : copy.save}</Button>
+            </fieldset>
+          </form>
+        </Tabs.Content>
+        <Tabs.Content value="security">
+          <header className="mb-5 grid gap-1.5">
+            <h2 className="text-base font-semibold">{copy.changePassword}</h2>
+            <p className="text-sm text-muted-foreground">{copy.passwordSessionHint}</p>
+          </header>
+          <form onSubmit={submitPassword}>
+            <fieldset disabled={busy} className="grid gap-4">
+              {(['currentPassword', 'newPassword', 'confirmPassword'] as const).map(field => <div className="grid gap-2" key={field}>
+                <Label htmlFor={id + '-' + field}>{copy[field]}</Label>
+                <Input id={id + '-' + field} className="h-11" name={field} type="password" required
+                  autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
+                  aria-describedby={field === 'newPassword' ? id + '-password-length' : undefined}/>
+                {field === 'newPassword' && <p id={id + '-password-length'} className="text-sm text-muted-foreground">
+                  {copy.passwordLength}
                 </p>}
-                {feedbackArea === 'profile' && feedback}
-                <Button type="submit" className="mt-1 w-fit rounded-full">{busy && feedbackArea === 'profile' ? copy.busy : copy.save}</Button>
-              </fieldset>
-            </form>
-          </CardContent>
-        </Card>
-        <Card className="gap-5 rounded-3xl border-0 bg-brand-panel [box-shadow:0_12px_36px_var(--brand-shadow)]">
-          <CardHeader>
-            <CardTitle><h2>{copy.changePassword}</h2></CardTitle>
-            <CardDescription>{copy.passwordSessionHint}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={submitPassword}>
-              <fieldset disabled={busy} className="grid gap-4">
-                {(['currentPassword', 'newPassword', 'confirmPassword'] as const).map(field => <div className="grid gap-2" key={field}>
-                  <Label htmlFor={id + '-' + field}>{copy[field]}</Label>
-                  <Input id={id + '-' + field} className="h-11" name={field} type="password" required
-                    autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
-                    aria-describedby={field === 'newPassword' ? id + '-password-length' : undefined}/>
-                  {field === 'newPassword' && <p id={id + '-password-length'} className="text-sm text-muted-foreground">
-                    {copy.passwordLength}
-                  </p>}
-                </div>)}
-                {feedbackArea === 'password' && feedback}
-                <Button type="submit" variant="outline" className="mt-1 w-fit rounded-full">
-                  {busy && feedbackArea === 'password' ? copy.busy : copy.changePassword}
-                </Button>
-              </fieldset>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+              </div>)}
+              {feedbackArea === 'password' && feedback}
+              <Button type="submit" className="mt-1 h-11 w-fit">
+                {busy && feedbackArea === 'password' ? copy.busy : copy.changePassword}
+              </Button>
+            </fieldset>
+          </form>
+        </Tabs.Content>
+      </Tabs.Root>
     </section>;
   }
 

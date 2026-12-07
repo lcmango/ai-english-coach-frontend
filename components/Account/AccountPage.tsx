@@ -9,7 +9,7 @@ export default async function AccountPage({locale, page}: {locale: string; page:
   return <div className="booking-surface flex min-h-svh flex-col">
     <SiteHeader locale={locale} page={page} messages={messages}/>
     {/* 登录卡片在页头下方的可用空间内居中，内容过高时由页面自然撑开。 */}
-    <main className="account-form mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 py-[clamp(24px,7vh,68px)]">
+    <main className={'account-form mx-auto flex w-full flex-1 flex-col px-5 py-[clamp(24px,7vh,68px)] ' + (page === 'account' ? 'max-w-5xl' : 'max-w-3xl')}>
       <StudentAccount copy={messages.account} locale={locale} page={page}/>
     </main>
   </div>;

@@ -58,14 +58,14 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
   }
 
   return <DropdownMenu onOpenChange={open => {if (open) setError(false);}}>
-    <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-lg py-1 pl-1 pr-2 hover:bg-brand-soft hover:text-brand-accent">
+    <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-lg py-1 pl-1 pr-2 hover:bg-brand-soft hover:text-brand-accent focus:outline-none">
       <AccountAvatar username={user.username}/>
       <span className="max-w-28 truncate text-sm max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
       <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-xl border-border p-1.5">
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
-        <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.entry}</Link>
+        <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.myAccount}</Link>
       </DropdownMenuItem>
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{user.is_tutor ? tutorBookingsLabel : bookingsLabel}</Link>
