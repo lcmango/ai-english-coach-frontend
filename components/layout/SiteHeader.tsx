@@ -25,8 +25,10 @@ export default function SiteHeader({locale, page, messages}: {
       </Link>
       {/* 内页的栏目链接回到首页对应位置，切换语言则保留当前页面。 */}
       <nav className="ml-[clamp(8px,2vw,42px)] flex flex-1 items-center gap-[clamp(14px,2.4vw,42px)] whitespace-nowrap text-[15px] text-brand-muted [&_a:hover]:text-brand-accent max-[760px]:text-xs max-[760px]:col-start-1 max-[760px]:row-start-2 max-[760px]:ml-0 max-[365px]:gap-2 max-[365px]:text-[11px]">
-        <Link href={sectionHref + '#materials'}>{home.materials}</Link>
-        <Link href={sectionHref + '#teachers'}>{home.teachers}</Link>
+        {page !== 'bookings' && <>
+          <Link href={sectionHref + '#materials'}>{home.materials}</Link>
+          <Link href={sectionHref + '#teachers'}>{home.teachers}</Link>
+        </>}
       </nav>
       {/* 主题和语言共用轻量入口。窄屏把它们和试听放在第一行，账户与栏目放在第二行。 */}
       <div className="ml-auto flex items-center gap-1 max-[760px]:col-start-2 max-[760px]:row-start-1 max-[365px]:gap-0">
@@ -39,14 +41,14 @@ export default function SiteHeader({locale, page, messages}: {
       </div>
       <div className="min-w-0 max-[760px]:col-span-2 max-[760px]:col-start-2 max-[760px]:row-start-2 max-[760px]:justify-self-end">
         <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
-          copy={account} bookingsLabel={trial.myBookings} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
+          copy={account} bookingsLabel={trial.myBookings} tutorBookingsLabel={trial.tutorSchedule} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
           current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' ? homeHref : undefined}/>
       </div>
       {/* 试听是页头的主操作，沿用首页的品牌黄色和小圆角。 */}
-      <div className="shrink-0 border-s border-brand-line ps-3 max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
+      {page !== 'bookings' && <div className="shrink-0 border-s border-brand-line ps-3 max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
         <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-brand-action px-3.5 text-sm font-bold text-brand-on-action hover:bg-brand-action-hover aria-[current=page]:bg-brand-action-hover max-[760px]:px-2 max-[760px]:text-xs max-[365px]:text-[11px]"
           href={homeHref + '/trial'} aria-current={page === 'trial' ? 'page' : undefined}>{trial.entry}</Link>
-      </div>
+      </div>}
     </div>
   </header>;
 }

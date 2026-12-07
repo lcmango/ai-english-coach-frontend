@@ -8,7 +8,7 @@ import {type FormEvent, useCallback, useEffect, useId, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import type {AccountMessages} from '@/i18n/messages';
 import {AccountSessionProvider, useAccountSession} from './AccountSession';
-import type {AuthUser, ContactInput} from '@/types/auth';
+import type {AuthUser, ContactInput, ProfileUpdate} from '@/types/auth';
 
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
@@ -24,7 +24,11 @@ function contactFrom(form: FormData): ContactInput {
 }
 
 // 联系方式类型决定输入控件、自动填充提示和长度限制。
-function ContactFields({copy, initial}: {copy: AccountMessages; initial?: ContactInput}) {
+function ContactFields({copy, initial, required = true}: {
+  copy: AccountMessages;
+  initial?: ContactInput;
+  required?: boolean;
+}) {
   const [kind, setKind] = useState<ContactInput['kind']>(initial?.kind ?? 'email');
   const id = useId();
 
@@ -42,7 +46,7 @@ function ContactFields({copy, initial}: {copy: AccountMessages; initial?: Contac
       <Label htmlFor={id}>{copy[kind]}</Label>
       <Input key={kind} id={id} type={kind === 'phone' ? 'tel' : 'email'} name="contactValue"
         className="h-11" aria-describedby={id + '-hint'}
-        autoComplete={kind === 'phone' ? 'tel' : 'email'} maxLength={kind === 'phone' ? 24 : 254} required
+        autoComplete={kind === 'phone' ? 'tel' : 'email'} maxLength={kind === 'phone' ? 24 : 254} required={required}
         defaultValue={kind === initial?.kind ? initial.value : ''}/>
       <p id={id + '-hint'} className="text-sm text-muted-foreground">{copy.contactHint}</p>
     </div>
@@ -76,16 +80,24 @@ function EmbeddedAccount(props: Extract<Props, {onAuthenticated: (user: AuthUser
 
 function AccountForm({copy, locale, page, onAuthenticated}: Props) {
   const router = useRouter();
-  const {user, phase, busy, retrySession, login, register, updateContact, logout} = useAccountSession();
+  const {user, phase, busy, sessionExpired, retrySession, login, register, updateProfile, changePassword, logout} = useAccountSession();
   // 表单模式和提示文案只影响当前界面的呈现。
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [feedbackArea, setFeedbackArea] = useState<'auth' | 'profile' | 'password' | 'logout'>('auth');
+  const [profileRevision, setProfileRevision] = useState(0);
   const id = useId();
   const homeHref = '/' + locale;
-  const destination = page === 'login' && user ? homeHref : page === 'account' && !user ? homeHref + '/login' : null;
+  // 独立登录统一进入当前语言的课程入口，由该页面按会话角色显示师生视图。
+  // 试听弹窗没有独立页面标识，登录后通过回调继续处理当前预约。
+  const signedInOnLoginPage = page === 'login' && Boolean(user);
+  const signedOutOnAccountPage = page === 'account' && !user;
+  const destination = signedInOnLoginPage ? homeHref + '/bookings'
+    : signedOutOnAccountPage ? homeHref + '/login'
+    : null;
 
-  // 独立登录成功后回到当前语言的首页。预约弹窗成功登录后交回原流程。
+  // 等待会话确认，避免角色查询尚未完成就离开登录页。
   useEffect(() => {
     if (phase !== 'ready') return;
     if (destination) router.replace(destination);
@@ -93,15 +105,20 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
   }, [destination, onAuthenticated, phase, router, user]);
 
   // 同一个 401 在登录和已登录操作中代表不同情形，由界面选择相应文案。
-  async function act(action: () => Promise<void>, loginAttempt = false) {
+  async function act(action: () => Promise<void>, area: typeof feedbackArea = 'auth') {
+    setFeedbackArea(area);
     setError('');
     setNotice('');
     try {
       await action();
     } catch (reason) {
       const status = reason instanceof ApiHttpError ? reason.status : 0;
-      const messages: Record<number, string> = {401: loginAttempt ? copy.badLogin : copy.signedOut,
+      const messages: Record<number, string> = {401: area === 'auth' && mode === 'login' ? copy.badLogin : copy.signedOut,
         403: copy.forbidden, 409: copy.conflict, 422: copy.invalid, 429: copy.limited};
+      if (area === 'password') {
+        messages[400] = copy.passwordRejected;
+        messages[409] = copy.passwordMissing;
+      }
       setError(messages[status] ?? copy.unavailable);
     }
   }
@@ -117,16 +134,59 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
       } else {
         await login(String(form.get('identifier') ?? ''), password);
       }
-    }, mode === 'login');
+    });
   }
 
-  function submitContact(event: FormEvent<HTMLFormElement>) {
+  function submitProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const contact = contactFrom(new FormData(event.currentTarget));
+    if (!user || busy) return;
+
+    const form = new FormData(event.currentTarget);
+    const username = String(form.get('username') ?? '');
+    const contact = contactFrom(form);
+    const profile: ProfileUpdate = {};
+    // 按原始字符串比较用户名，保留大小写，只发送实际改动。
+    if (username !== (user.username ?? '')) profile.username = username;
+    if (contact.value && (contact.kind !== user.contact?.kind || contact.value !== user.contact.value)) {
+      profile.contact = contact;
+    }
+
     void act(async () => {
-      await updateContact(contact);
+      if (!contact.value && (user.contact || form.get('contactValue'))) {
+        setError(copy.invalid);
+        return;
+      }
+      if (profile.username === undefined && profile.contact === undefined) {
+        setNotice(copy.noProfileChanges);
+        return;
+      }
+      await updateProfile(profile);
+      // 重建非受控字段，显示后端保存的值，包括可能规范化后的联系方式。
+      setProfileRevision(revision => revision + 1);
       setNotice(copy.saved);
-    });
+    }, 'profile');
+  }
+
+  function submitPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+
+    const form = new FormData(event.currentTarget);
+    const currentPassword = String(form.get('currentPassword') ?? '');
+    const newPassword = String(form.get('newPassword') ?? '');
+    void act(async () => {
+      // 按 Unicode 字符计数，避免把一个代理对算成两个字符。确认值只在前端使用。
+      const length = Array.from(newPassword).length;
+      if (length < 12 || length > 128) {
+        setError(copy.passwordLength);
+        return;
+      }
+      if (newPassword !== form.get('confirmPassword')) {
+        setError(copy.passwordMismatch);
+        return;
+      }
+      await changePassword(currentPassword, newPassword);
+    }, 'password');
   }
 
   const feedback = <>
@@ -170,25 +230,61 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 id={id + '-title'} className="text-[clamp(1.5rem,4vw,1.875rem)] font-semibold tracking-tight">{copy.title}</h1>
         <Button type="button" variant="ghost" className="text-brand-muted hover:text-brand-accent" disabled={busy}
-          onClick={() => void act(logout)}><LogOut size={16} aria-hidden="true"/>{copy.logout}</Button>
+          onClick={() => void act(logout, 'logout')}><LogOut size={16} aria-hidden="true"/>{copy.logout}</Button>
       </header>
-      {/* 用一块浅底设置区承载身份和表单，以留白组织层次。 */}
-      <div className="grid gap-6 rounded-3xl bg-brand-panel p-5 [box-shadow:0_12px_36px_var(--brand-shadow)] sm:gap-8 sm:p-8">
-        <div className="flex min-w-0 items-center gap-3 [&>span]:size-11">
-          <AccountAvatar username={user.username}/>
-          <p className="min-w-0 wrap-anywhere text-lg font-semibold">{user.username?.trim() || copy.entry}</p>
-        </div>
-        <form onSubmit={submitContact}>
-          <fieldset disabled={busy} className="grid gap-4">
-            <ContactFields key={user.contact?.kind + ':' + user.contact?.value} initial={user.contact} copy={copy}/>
-            {/* 保存只更新联系方式；验证状态始终读后端，并且描述的是已保存的值。 */}
-            {user.contact && <p className="text-sm text-brand-muted">
-              {user.contact.verified ? copy.verified : copy.unverified}
-            </p>}
-            <Button type="submit" className="mt-1 w-fit rounded-full">{busy ? copy.busy : copy.save}</Button>
-          </fieldset>
-        </form>
-        {feedback}
+      {feedbackArea === 'logout' && feedback}
+      <div className="grid gap-5 sm:gap-6">
+        <Card className="gap-5 rounded-3xl border-0 bg-brand-panel [box-shadow:0_12px_36px_var(--brand-shadow)]">
+          <CardHeader>
+            <CardTitle><h2>{copy.profile}</h2></CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-5">
+            <div className="flex min-w-0 items-center gap-3 [&>span]:size-11">
+              <AccountAvatar username={user.username}/>
+              <p className="min-w-0 wrap-anywhere text-lg font-semibold">{user.username || copy.entry}</p>
+            </div>
+            <form key={user.id + ':' + profileRevision} onSubmit={submitProfile}>
+              <fieldset disabled={busy} className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor={id + '-username'}>{copy.username}</Label>
+                  <Input id={id + '-username'} className="h-11" name="username" autoComplete="username"
+                    autoCapitalize="none" spellCheck={false} required={Boolean(user.username)} defaultValue={user.username}/>
+                </div>
+                <ContactFields initial={user.contact} required={Boolean(user.contact)} copy={copy}/>
+                {user.contact && <p className="text-sm text-brand-muted">
+                  {user.contact.verified ? copy.verified : copy.unverified}
+                </p>}
+                {feedbackArea === 'profile' && feedback}
+                <Button type="submit" className="mt-1 w-fit rounded-full">{busy && feedbackArea === 'profile' ? copy.busy : copy.save}</Button>
+              </fieldset>
+            </form>
+          </CardContent>
+        </Card>
+        <Card className="gap-5 rounded-3xl border-0 bg-brand-panel [box-shadow:0_12px_36px_var(--brand-shadow)]">
+          <CardHeader>
+            <CardTitle><h2>{copy.changePassword}</h2></CardTitle>
+            <CardDescription>{copy.passwordSessionHint}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={submitPassword}>
+              <fieldset disabled={busy} className="grid gap-4">
+                {(['currentPassword', 'newPassword', 'confirmPassword'] as const).map(field => <div className="grid gap-2" key={field}>
+                  <Label htmlFor={id + '-' + field}>{copy[field]}</Label>
+                  <Input id={id + '-' + field} className="h-11" name={field} type="password" required
+                    autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
+                    aria-describedby={field === 'newPassword' ? id + '-password-length' : undefined}/>
+                  {field === 'newPassword' && <p id={id + '-password-length'} className="text-sm text-muted-foreground">
+                    {copy.passwordLength}
+                  </p>}
+                </div>)}
+                {feedbackArea === 'password' && feedback}
+                <Button type="submit" variant="outline" className="mt-1 w-fit rounded-full">
+                  {busy && feedbackArea === 'password' ? copy.busy : copy.changePassword}
+                </Button>
+              </fieldset>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </section>;
   }
@@ -212,6 +308,7 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
           {isRegister && <p id={id + '-password-hint'} className="text-sm text-muted-foreground">{copy.passwordHint}</p>}
         </div>
         {isRegister && <ContactFields copy={copy}/>}
+        {page === 'login' && sessionExpired && !error && <p className="text-sm text-muted-foreground" role="status">{copy.signedOut}</p>}
         {feedback}
         <Button type="submit" className="h-11 w-full">{busy ? copy.busy : copy[mode]}</Button>
       </fieldset>

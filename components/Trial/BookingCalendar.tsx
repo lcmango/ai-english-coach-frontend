@@ -4,6 +4,7 @@ import {CalendarDays, ChevronLeft, ChevronRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/lib/classNames';
 import type {TrialBooking} from '@/types/trial';
+import {trialStyles} from './trialStyles';
 import {calendarMonth, dateKey, type TrialCopy} from './trialUtils';
 
 export default function BookingCalendar({month, today, bookingsByDay, selectedDay, selectedId, locale, copy,
@@ -73,8 +74,8 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
               onClick={event => onSelectBooking(date, event.currentTarget, booking.id)}
               className={cn('grid min-w-0 gap-0.5 rounded-md border-l-[3px] px-0.5 py-1 text-left transition-colors sm:px-2 sm:py-1.5',
                 cancelled || past
-                  ? 'border-brand-line bg-brand-soft text-brand-muted hover:bg-brand-selected'
-                  : 'border-primary bg-brand-selected text-brand-accent hover:bg-brand-soft',
+                  ? trialStyles.calendarBookingInactive
+                  : trialStyles.calendarBookingActive,
                 selectedId === booking.id && 'ring-2 ring-primary ring-offset-1')}>
               {/* 窄屏格子只放起始时间和老师，完整时间与状态仍可在详情查看。 */}
               <time dateTime={booking.slot.starts_at} className="truncate text-[9px] leading-tight font-medium tabular-nums sm:text-xs">

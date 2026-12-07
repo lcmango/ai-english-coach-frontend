@@ -1,9 +1,12 @@
 'use client';
 
-import {useEffect, useRef, useState} from 'react';
-import {CalendarDays, LayoutList, X} from 'lucide-react';
+import {useEffect, useId, useRef, useState} from 'react';
+import {CalendarDays, LayoutList, Search, X} from 'lucide-react';
 import {AlertDialog, Dialog} from 'radix-ui';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Select} from '@/components/ui/select';
+import {trialStyles} from './trialStyles';
 import {ApiHttpError} from '@/services/api';
 import {trialService} from '@/services/trialService';
 import type {TrialBooking} from '@/types/trial';
@@ -12,6 +15,7 @@ import BookingCard from './BookingCard';
 import BookingTimeline from './BookingTimeline';
 import {dateKey, formatSlot, groupBookingsByDay, isUpcomingBooking, type TrialCopy} from './trialUtils';
 
+type CourseStatusFilter = 'all' | 'confirmed' | 'completed' | 'cancelled';
 type CancelError = 'cancelWindowClosed' | 'bookingMissing' | 'cancelBookingFailed';
 
 export default function BookingList({bookings, copy, locale, onCancelled, onRefresh, onBookNew}: {
@@ -20,6 +24,10 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
 }) {
   const [now, setNow] = useState(Date.now);
   const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [status, setStatus] = useState<CourseStatusFilter>('confirmed');
+  const statusId = useId();
+  const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
   const [month, setMonth] = useState<Date>();
   const [calendarSelection, setCalendarSelection] = useState<{day: Date; bookingId?: string}>();
   const calendarTrigger = useRef<HTMLButtonElement>(null);
@@ -39,7 +47,7 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
 
   function changeView(next: 'list' | 'calendar') {
     setView(next);
-    // 日期筛选只属于日历视图，回到列表时恢复全部预约，保留上次浏览的月份。
+    // 日期筛选只属于日历视图，切回列表时关闭日期详情，列表筛选和浏览月份各自保留。
     if (next === 'list') setCalendarSelection(undefined);
   }
 
@@ -91,13 +99,25 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   const active = bookings.filter(isActive).sort(byStart);
   const previous = bookings.filter(booking => !isActive(booking)).sort((a, b) => byStart(b, a));
   const today = new Date(now);
-  const initialBooking = active[0] ?? previous[0];
+  // 列表和日历共用过滤结果。已确认且过了结束时间的课程显示为「已结束」。
+  const filteredByStatus = status === 'all' ? [...active, ...previous]
+    : status === 'confirmed' ? active
+    : previous.filter(booking => (booking.status === 'cancelled') === (status === 'cancelled'));
+  const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase(locale);
+  const keywords = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const matches = filteredByStatus.filter(booking => {
+    const text = normalize([booking.tutor.name, copy.trialLesson, copy.goals[booking.needs.goal]].join(' '));
+    return keywords.every(keyword => text.includes(keyword));
+  });
+  const emptyMessage = !bookings.length ? copy.bookingsEmpty
+    : status === 'confirmed' && !filteredByStatus.length ? copy.bookingsUpcomingEmpty : copy.bookingNoMatches;
+  const initialBooking = matches[0];
   const selectedDay = calendarSelection?.day;
   const selectedKey = selectedDay ? dateKey(selectedDay) : null;
   const selectedId = calendarSelection?.bookingId;
 
-  // 按本地日期读取弹窗里的预约，取消后仍显示当天的已取消记录。
-  const bookingsByDay = groupBookingsByDay([...bookings].sort(byStart));
+  // 日历格子和日期详情共用筛选后的预约，并按本地日期分组。
+  const bookingsByDay = groupBookingsByDay([...matches].sort(byStart));
   const calendarBookings = selectedKey ? (bookingsByDay.get(selectedKey) ?? []) : [];
   const detailBookings = selectedId ? calendarBookings.filter(booking => booking.id === selectedId) : calendarBookings;
   const deadline = selected?.cancellation_deadline;
@@ -109,18 +129,37 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
 
   return <div className="grid gap-4">
     {view === 'list' && statusNotice}
-    <div className="flex justify-end">
-      <div className="inline-flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label={copy.bookingView}>
-        <Button type="button" size="sm" variant={view === 'list' ? 'outline' : 'ghost'}
-          className="rounded-lg" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
-          <LayoutList aria-hidden="true"/>{copy.bookingListView}
-        </Button>
-        <Button type="button" size="sm" variant={view === 'calendar' ? 'outline' : 'ghost'}
-          className="rounded-lg" aria-pressed={view === 'calendar'} onClick={() => changeView('calendar')}>
-          <CalendarDays aria-hidden="true"/>{copy.bookingCalendarView}
-        </Button>
+    {/* 桌面工具栏左侧切视图，右侧筛课程。窄屏允许控件换行。 */}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={trialStyles.switchGroup} role="group" aria-label={copy.bookingView}>
+        {([{value: 'list', icon: LayoutList, label: copy.bookingListView},
+          {value: 'calendar', icon: CalendarDays, label: copy.bookingCalendarView}] as const).map(({value, icon: Icon, label}) =>
+          <button key={value} type="button" className={trialStyles.switchButton + (view === value ? ' ' + trialStyles.switchActive : '')}
+            aria-pressed={view === value} onClick={() => changeView(value)}>
+            <Icon aria-hidden="true" className="size-4"/>{label}
+          </button>)}
+      </div>
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="relative w-full sm:w-64">
+          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"/>
+          <Input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
+            aria-label={copy.bookingSearch} placeholder={copy.bookingSearchPlaceholder}
+            className="h-10 rounded-xl bg-card pr-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none"/>
+          {query && <Button type="button" size="icon-sm" variant="ghost" className="absolute top-1/2 right-1 -translate-y-1/2"
+            aria-label={copy.bookingClearSearch} onClick={() => {setQuery(''); search.current?.focus();}}>
+            <X aria-hidden="true"/>
+          </Button>}
+        </div>
+        <label className="sr-only" htmlFor={statusId}>{copy.courseStatusFilter}</label>
+        <div className="w-full sm:w-36">
+          <Select id={statusId} value={status} placeholder={copy.courseStatusFilter} className="h-10 rounded-xl bg-card"
+            options={{all: copy.allBookingStatuses, confirmed: copy.bookingConfirmed, completed: copy.bookingCompleted, cancelled: copy.bookingCancelled}}
+            onValueChange={value => setStatus(value as CourseStatusFilter)}/>
+        </div>
       </div>
     </div>
+    <p className="text-xs text-brand-muted">{copy.zone} · {zone}</p>
+    {view === 'calendar' && !matches.length && <p role="status" className="text-sm text-brand-muted">{emptyMessage}</p>}
     {view === 'calendar' && <BookingCalendar
       month={month ?? (initialBooking ? new Date(initialBooking.slot.starts_at) : today)} today={today}
       bookingsByDay={bookingsByDay} selectedDay={selectedKey} selectedId={selectedId} locale={locale} copy={copy}
@@ -130,8 +169,8 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
       }}
       onSelectDay={(day, button) => openCalendarDetails(day, button)}
       onSelectBooking={openCalendarDetails}/>}
-    <p className="text-xs text-muted-foreground">{copy.zone} · {zone}</p>
-    {view === 'list' && <BookingTimeline upcoming={active} previous={previous} copy={copy} locale={locale}
+    {view === 'list' && <BookingTimeline matches={matches} nextId={active[0]?.id} emptyMessage={emptyMessage}
+      canBookNew={!bookings.length} copy={copy} locale={locale}
       now={now} onCancel={select} onBookNew={onBookNew}/>}
     <Dialog.Root open={view === 'calendar' && Boolean(selectedDay)} onOpenChange={open => {
       if (!open) setCalendarSelection(undefined);

@@ -19,8 +19,8 @@
   "contactHint": "邮箱或手机号任选一个，也可用它和密码登录。",
   "verified": "当前联系方式已验证。",
   "unverified": "当前联系方式已保存，归属尚未验证。",
-  "save": "保存联系方式",
-  "saved": "联系方式已保存。",
+  "save": "保存个人资料",
+  "saved": "个人资料已保存。",
   "busy": "处理中…",
   "retry": "重试",
   "badLogin": "登录标识或密码错误。",
@@ -29,5 +29,16 @@
   "invalid": "请检查填写的格式和长度。",
   "limited": "请求过于频繁，请稍后再试。",
   "unavailable": "账号服务暂时无法使用，请稍后重试。",
-  "forbidden": "无法从当前页面提交请求。请重新打开网站后重试。"
+  "forbidden": "无法从当前页面提交请求。请重新打开网站后重试。",
+  "profile": "个人资料",
+  "noProfileChanges": "个人资料没有改动。",
+  "changePassword": "修改密码",
+  "currentPassword": "当前密码",
+  "newPassword": "新密码",
+  "confirmPassword": "确认新密码",
+  "passwordLength": "新密码须为 12–128 个字符。",
+  "passwordMismatch": "两次输入的新密码不一致。",
+  "passwordRejected": "当前密码错误，或新密码与当前密码相同。",
+  "passwordMissing": "此账号尚未设置密码。",
+  "passwordSessionHint": "修改成功后，所有设备上的会话都会退出，请用新密码重新登录。"
 }

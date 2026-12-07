@@ -9,8 +9,8 @@ export function dateKey(date: Date): string {
 }
 
 // 按传入顺序分组，保留时间轴的正序或倒序；日历和列表都按设备时区分日。
-export function groupBookingsByDay(bookings: readonly TrialBooking[]) {
-  const groups = new Map<string, TrialBooking[]>();
+export function groupBookingsByDay<T extends {slot: TrialSlot}>(bookings: readonly T[]) {
+  const groups = new Map<string, T[]>();
   for (const booking of bookings) {
     const day = dateKey(new Date(booking.slot.starts_at));
     const entries = groups.get(day);
@@ -20,7 +20,7 @@ export function groupBookingsByDay(bookings: readonly TrialBooking[]) {
   return groups;
 }
 
-export function isUpcomingBooking(booking: TrialBooking, now: number) {
+export function isUpcomingBooking(booking: Pick<TrialBooking, 'status' | 'slot'>, now: number) {
   return booking.status === 'confirmed' && Date.parse(booking.slot.ends_at) > now;
 }
 

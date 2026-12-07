@@ -1,10 +1,11 @@
 import type {Metadata} from 'next';
 import {hasLocale} from 'next-intl';
 import {setRequestLocale} from 'next-intl/server';
+import {cookies} from 'next/headers';
 import {notFound} from 'next/navigation';
 import type {ReactNode} from 'react';
 import {routing} from '@/i18n/routing';
-import {restoreThemeScript} from '@/components/layout/theme';
+import {isThemePreference, themeStorageKey} from '@/components/layout/theme';
 import {AccountSessionProvider} from '@/components/Account/AccountSession';
 import {readInitialAccountSession} from '@/services/serverAccountSession';
 import '../globals.css';
@@ -29,8 +30,11 @@ export default async function LocaleLayout({children, params}: {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const initialSession = await readInitialAccountSession();
-  return <html lang={locale === 'zh' ? 'zh-CN' : 'en'} suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{__html: restoreThemeScript}}/></head>
-    <body><AccountSessionProvider initialSession={initialSession}>{children}</AccountSessionProvider></body>
+  // 服务端直接输出主题属性，让首屏使用已保存的配色。
+  const preference = (await cookies()).get(themeStorageKey)?.value;
+  return <html lang={locale === 'zh' ? 'zh-CN' : 'en'} data-theme={isThemePreference(preference) ? preference : undefined}>
+    <body>
+      <AccountSessionProvider initialSession={initialSession}>{children}</AccountSessionProvider>
+    </body>
   </html>;
 }

@@ -19,8 +19,8 @@
   "contactHint": "Choose an email or phone number. You can also use it to sign in with your password.",
   "verified": "Your current contact is verified.",
   "unverified": "Your current contact is saved. Ownership hasn't been verified yet.",
-  "save": "Save contact details",
-  "saved": "Contact details saved.",
+  "save": "Save profile",
+  "saved": "Profile saved.",
   "busy": "Working…",
   "retry": "Try again",
   "badLogin": "The sign-in details are incorrect.",
@@ -29,5 +29,16 @@
   "invalid": "Check the format and length of your entries.",
   "limited": "Too many attempts. Please try again later.",
   "unavailable": "The account service is temporarily unavailable. Try again later.",
-  "forbidden": "This page could not submit the request. Reopen the site and try again."
+  "forbidden": "This page could not submit the request. Reopen the site and try again.",
+  "profile": "Profile",
+  "noProfileChanges": "There are no profile changes to save.",
+  "changePassword": "Change password",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm new password",
+  "passwordLength": "Use 12–128 characters for your new password.",
+  "passwordMismatch": "The new passwords do not match.",
+  "passwordRejected": "The current password is incorrect, or the new password is the same as the current password.",
+  "passwordMissing": "This account does not have a password yet.",
+  "passwordSessionHint": "Changing your password signs you out on all devices. Sign in again with your new password."
 }

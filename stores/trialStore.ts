@@ -39,6 +39,18 @@ function useTrialQuery<T>(load: Loader<T>, key = '') {
 const loadTutors = (_key: string, signal: AbortSignal) => tutorService.list(signal);
 const loadBookings = (_key: string, signal: AbortSignal) => trialService.list(signal);
 
+const loadTutorBookings = (_accountId: string, signal: AbortSignal) => trialService.listForTutor(signal);
+
+// 账号 ID 只用于隔离前端查询，老师身份和预约归属由后端按 Cookie 判断。
+// 开发预览是独立数据源，避免请求真实课表或把样例混入账号数据。
+async function loadTutorPreview() {
+  const {createTutorSchedulePreview} = await import('./tutorSchedulePreview');
+  return createTutorSchedulePreview(new Date());
+}
+
+export const useTutorBookings = (accountId: string, preview = false) =>
+  useTrialQuery(preview ? loadTutorPreview : loadTutorBookings, accountId);
+
 export const useTutors = () => useTrialQuery(loadTutors);
 export const useAvailability = (id: string) => useTrialQuery(tutorService.availability, id);
 export function useMyBookings(accountId: string) {

@@ -9,7 +9,7 @@ import {useAccountSession} from './AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import AccountAvatar from './AccountAvatar';
 
-export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, bookingsLabel, bookingsHref, bookingsCurrent}: {
+export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
   href: string;
   copy: AccountMessages;
   loginHref: string;
@@ -17,6 +17,7 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
   current: boolean;
   signOutHref?: string;
   bookingsLabel: string;
+  tutorBookingsLabel: string;
   bookingsHref: string;
   bookingsCurrent: boolean;
 }) {
@@ -67,7 +68,7 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
         <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.entry}</Link>
       </DropdownMenuItem>
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
-        <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{bookingsLabel}</Link>
+        <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{user.is_tutor ? tutorBookingsLabel : bookingsLabel}</Link>
       </DropdownMenuItem>
       {/* 退出请求期间保留菜单，失败提示放在操作旁边。 */}
       <DropdownMenuItem disabled={busy} className="cursor-pointer px-3 py-2" onSelect={event => {

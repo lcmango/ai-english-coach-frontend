@@ -1,5 +1,15 @@
 // 试听对话、排期和回执共用的 Tailwind 样式。
 export const trialStyles = {
+  courseHeading: 'text-2xl font-semibold tracking-tight sm:text-3xl',
+  // 师生端共用分段切换，键盘焦点与选中态都用背景区分。
+  switchGroup: 'inline-flex w-fit flex-wrap gap-1 rounded-xl bg-brand-soft p-1',
+  switchButton: 'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:bg-brand-selected',
+  switchActive: 'bg-brand-panel text-brand-accent shadow-xs',
+  // 已预约状态使用成对的前景与背景色，避免在浅底上出现浅黄字。
+  bookingConfirmedBadge: 'bg-brand-action text-brand-on-action dark:bg-brand-selected dark:text-brand-accent',
+  // 师生两种日历共用课程卡片配色。取消和结束使用中性色，当前预约用品牌色强调。
+  calendarBookingActive: 'border-brand-action bg-brand-selected text-brand-accent hover:bg-brand-soft',
+  calendarBookingInactive: 'border-brand-line bg-brand-soft text-brand-muted hover:bg-brand-selected',
   trialWrap: `trial-wrap w-[min(980px,_calc(100%_-_48px))] mx-auto max-[650.01px]:w-[calc(100%_-_28px)]`,
   trialPrimary: `trial-primary flex items-center justify-center gap-2 min-h-[39px] [padding:9px_17px] rounded-full
     bg-brand-action text-brand-on-action text-[14px] font-[680] enabled:hover:bg-brand-action-hover `,

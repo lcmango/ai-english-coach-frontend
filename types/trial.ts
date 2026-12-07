@@ -16,6 +16,15 @@ export type TrialSlot = {id: string; starts_at: string; ends_at: string};
 export type TrialNeeds = {audience: 'child' | 'adult'; level: number; goal: number};
 export type TrialDraft = {[K in keyof TrialNeeds]: TrialNeeds[K] | null};
 
+// 老师课表使用专用响应，只包含授课所需的学员显示名和课程信息。
+export type TutorTrialBooking = {
+  id: string;
+  status: 'confirmed' | 'cancelled';
+  slot: TrialSlot;
+  student_display_name: string;
+  meeting_url: string | null;
+};
+
 export type TrialBooking = {
   id: string;
   status: 'confirmed' | 'cancelled';

@@ -5,12 +5,13 @@ import { Select as SelectPrimitive } from "radix-ui"
 import { cn } from "@/lib/classNames"
 
 export function Select({
-  id, name, placeholder, options, required, invalid, describedBy, onValueChange, className,
+  id, name, placeholder, options, value, required, invalid, describedBy, onValueChange, className,
 }: {
   id: string
-  name: string
+  name?: string
   placeholder: string
   options: Record<string, string>
+  value?: string
   required?: boolean
   invalid?: boolean
   describedBy?: string
@@ -18,7 +19,7 @@ export function Select({
   className?: string
 }) {
   return (
-    <SelectPrimitive.Root name={name} required={required} onValueChange={onValueChange}>
+    <SelectPrimitive.Root value={value} name={name} required={required} onValueChange={onValueChange}>
       <SelectPrimitive.Trigger
         id={id}
         aria-invalid={invalid}

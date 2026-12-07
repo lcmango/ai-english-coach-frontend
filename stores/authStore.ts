@@ -3,7 +3,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {authService} from '@/services/authService';
 import {ApiHttpError} from '@/services/api';
-import type {AuthUser, ContactInput, InitialAccountSession} from '@/types/auth';
+import type {AuthUser, ContactInput, InitialAccountSession, ProfileUpdate} from '@/types/auth';
 
 // checking 和 failed 分别对应首次读取或重试中，以及暂时无法确认会话。
 type SessionPhase = 'checking' | 'failed' | 'ready';
@@ -13,6 +13,7 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
   const [user, setUser] = useState<AuthUser | null>(initialSession?.user ?? null);
   const [phase, setPhase] = useState<SessionPhase>(initialSession?.phase ?? 'checking');
   const [attempt, setAttempt] = useState(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
   // 弹窗已经取得有效账户，直接同步给页头，避免成功登录后再闪回加载态。
   const acceptSession = useCallback((account: AuthUser) => {
     setUser(account);
+    setSessionExpired(false);
     setPhase('ready');
   }, []);
 
@@ -51,7 +53,10 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
     try {
       await action();
     } catch (reason) {
-      if (requiresSession && reason instanceof ApiHttpError && reason.status === 401) setUser(null);
+      if (requiresSession && reason instanceof ApiHttpError && reason.status === 401) {
+        setSessionExpired(true);
+        setUser(null);
+      }
       throw reason;
     } finally {
       setBusy(false);
@@ -62,14 +67,18 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
     user,
     phase,
     busy,
+    sessionExpired,
     retrySession,
     acceptSession,
-    // 登录和注册成功后，直接使用响应中的账户资料更新界面。
+    // 登录响应缺少授课身份，通过 /me 确认角色后再进入课程页。
     login: (identifier: string, password: string) => run(async () => {
-      setUser(await authService.login(identifier, password));
+      await authService.login(identifier, password);
+      setSessionExpired(false);
+      retrySession();
     }),
     register: (username: string, password: string, contact: ContactInput) => run(async () => {
       setUser(await authService.register(username, password, contact));
+      setSessionExpired(false);
     }),
     updateContact: (contact: ContactInput) => run(async () => {
       const saved = await authService.updateContact(contact);
@@ -80,6 +89,23 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
         email: saved.kind === 'email' ? saved.value : undefined,
         phone: saved.kind === 'phone' ? saved.value : undefined,
       });
+    }, true),
+    updateProfile: (profile: ProfileUpdate) => run(async () => {
+      const saved = await authService.updateProfile(profile);
+      const contact = saved.contact ?? undefined;
+      // 用后端确认的资料刷新共享会话，并保留 ID 和授课身份。
+      setUser(current => current && {
+        ...current,
+        username: saved.username,
+        contact,
+        email: contact?.kind === 'email' ? contact.value : undefined,
+        phone: contact?.kind === 'phone' ? contact.value : undefined,
+      });
+    }, true),
+    changePassword: (currentPassword: string, newPassword: string) => run(async () => {
+      await authService.changePassword(currentPassword, newPassword);
+      // 改密已撤销所有会话，清空共享账户后由账户页跳转登录。
+      setUser(null);
     }, true),
     logout: () => run(async () => {
       // 后端清除会话 Cookie 后，同步切回访客界面。
