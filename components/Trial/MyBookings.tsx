@@ -9,6 +9,8 @@ import type {AccountMessages} from '@/i18n/messages';
 import type {TrialCopy} from './trialUtils';
 import {useMyBookings} from '@/stores/trialStore';
 import BookingList from './BookingList';
+import TrialQuotaStatus from './TrialQuotaStatus';
+import {useTrialQuota} from './TrialQuotaProvider';
 import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import {trialStyles} from './trialStyles';
 
@@ -16,13 +18,24 @@ import {trialStyles} from './trialStyles';
 export default function MyBookings({copy, account, locale, onBack}: {
   copy: TrialCopy; account: AccountMessages; locale: string; onBack?: () => void;
 }) {
-  const {user} = useAccountSession();
+  const {user, phase} = useAccountSession();
   // 从页头登录也会切换查询标识，旧访客响应不能覆盖新会话的预约。
   const {result, retry, replaceBooking} = useMyBookings(user?.id ?? '');
+  const accountId = phase === 'ready' ? user?.id : undefined;
+  const {result: quota, retry: refreshQuota} = useTrialQuota();
+  // 有余量时提供预约入口，查询失败时保留恢复入口。零额度的说明放在预约流程里。
+  const showQuota = Boolean(accountId) &&
+    (quota.phase === 'failed' || (quota.phase === 'ready' && quota.data.remaining > 0));
   const [showLogin, setShowLogin] = useState(false);
   const loginButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const Heading = onBack ? 'h2' : 'h1';
+
+  function refreshBookings() {
+    retry();
+    refreshQuota();
+  }
+
   // 官网试听里的内嵌面板保留边框和返回动作，独立课程页直接使用页面网格。
   return <section className={onBack
     ? trialStyles.trialBody + ' grid gap-4 rounded-3xl border border-brand-line bg-brand-panel shadow-sm'
@@ -44,18 +57,26 @@ export default function MyBookings({copy, account, locale, onBack}: {
         onClick={() => setShowLogin(true)}>{account.login}</button>
     </> : <>
       <p role="alert">{copy.unavailable}</p>
-      <button type="button" className={trialStyles.trialSecondary + ' justify-self-start'} onClick={retry}>{copy.retry}</button>
+      <button type="button" className={trialStyles.trialSecondary + ' justify-self-start'} onClick={refreshBookings}>{copy.retry}</button>
     </>)}
-    {result.phase === 'ready' && <div>
+    {result.phase === 'ready' && <div className="grid gap-4">
+      {showQuota && <TrialQuotaStatus result={quota} copy={copy} retry={refreshQuota}
+        onLogin={() => setShowLogin(true)} loginLabel={account.login}
+        availableAction={!onBack && <Link className={trialStyles.trialPrimary + ' ms-auto shrink-0'}
+          href={'/' + locale + '/trial'}>{copy.quotaBookTrial}</Link>}/>}
       <BookingList bookings={result.data} copy={copy} locale={locale}
-        onCancelled={replaceBooking} onRefresh={retry} onBookNew={onBack}/>
+        onCancelled={booking => {
+          replaceBooking(booking);
+          // 历史账号可能还有其他未取消预约，取消成功后重新查询，不能直接加回一次。
+          refreshQuota();
+        }} onRefresh={refreshBookings}/>
     </div>}
     {/* 独立预约页和会话过期共用这个入口，登录后重新查询当前账户的预约。 */}
     <AccountLoginDialog open={showLogin} onOpenChange={setShowLogin}
       title={copy.myBookings} description={copy.loginToView} closeLabel={copy.close}
       account={account} locale={locale} onAuthenticated={() => {
         setShowLogin(false);
-        retry();
+        refreshBookings();
       }} onCloseFocus={() => (loginButton.current ?? heading.current)?.focus({preventScroll: true})}/>
   </section>;
 }

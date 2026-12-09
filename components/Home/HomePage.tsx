@@ -1,12 +1,12 @@
 import SiteHeader from '@/components/layout/SiteHeader';
 import {homeStyles} from './homeStyles';
-import Link from 'next/link';
 import {getMessages} from 'next-intl/server';
 import {ArrowDown, ArrowRight} from 'lucide-react';
 import LessonDemo from './LessonDemo';
 import LessonDeck from './LessonDeck';
 import HeroParticles from './HeroParticles';
 import TeacherCarousel from './TeacherCarousel';
+import TrialEntry from '@/components/Trial/TrialEntry';
 import type {AppMessages} from '@/i18n/messages';
 import {siteUrl} from '@/config/site';
 import './home-effects.css';
@@ -32,7 +32,9 @@ export default async function HomePage({locale}: {locale: string}) {
             <h1 id="hero-title" className="home-title">{t.headline}</h1>
             <p className="mt-5 max-w-[34rem] text-pretty text-lg leading-relaxed text-brand-muted">{t.tagline}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <Link className={homeStyles.primary} href={'/' + locale + '/trial'}>{trial.entry}<ArrowRight size={17} aria-hidden="true"/></Link>
+              <TrialEntry className={homeStyles.primary} locale={locale} copy={trial} loginLabel={messages.account.login}>
+                <ArrowRight size={17} aria-hidden="true"/>
+              </TrialEntry>
               <a className="inline-flex items-center gap-2 py-2 text-sm font-medium underline-offset-4 hover:underline" href="#materials">{t.cta}<ArrowDown size={15} aria-hidden="true"/></a>
             </div>
           </div>
@@ -54,7 +56,9 @@ export default async function HomePage({locale}: {locale: string}) {
       <span>Popcorn</span>
       <nav className="flex flex-wrap justify-end gap-[8px_18px]">
         <a href="#hero-title">{t.title}</a>
-        <Link href={'/' + locale + '/trial'}>{trial.entry}<ArrowRight size={14} aria-hidden="true"/></Link>
+        <TrialEntry className="inline-flex items-center gap-[5px]" locale={locale} copy={trial} loginLabel={messages.account.login}>
+          <ArrowRight size={14} aria-hidden="true"/>
+        </TrialEntry>
       </nav>
     </footer>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema).replace(/</g, '\\u003c')}}/>

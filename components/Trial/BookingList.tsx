@@ -6,6 +6,7 @@ import {AlertDialog, Dialog} from 'radix-ui';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Select} from '@/components/ui/select';
+import {useSuccessToast} from '@/components/ui/success-toast';
 import {trialStyles} from './trialStyles';
 import {ApiHttpError} from '@/services/api';
 import {trialService} from '@/services/trialService';
@@ -18,9 +19,9 @@ import {dateKey, formatSlot, groupBookingsByDay, isUpcomingBooking, type TrialCo
 type CourseStatusFilter = 'all' | 'confirmed' | 'completed' | 'cancelled';
 type CancelError = 'cancelWindowClosed' | 'bookingMissing' | 'cancelBookingFailed';
 
-export default function BookingList({bookings, copy, locale, onCancelled, onRefresh, onBookNew}: {
+export default function BookingList({bookings, copy, locale, onCancelled, onRefresh}: {
   bookings: TrialBooking[]; copy: TrialCopy; locale: string;
-  onCancelled: (booking: TrialBooking) => void; onRefresh: () => void; onBookNew?: () => void;
+  onCancelled: (booking: TrialBooking) => void; onRefresh: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
   const [view, setView] = useState<'list' | 'calendar'>('list');
@@ -34,10 +35,11 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   const [selected, setSelected] = useState<TrialBooking | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<CancelError | null>(null);
-  const [notice, setNotice] = useState('');
+  const notifySuccess = useSuccessToast();
   const submitting = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const feedback = useRef<HTMLParagraphElement>(null);
+  const viewButton = useRef<HTMLButtonElement>(null);
+  const calendarCloseButton = useRef<HTMLButtonElement>(null);
 
   // 截止时间来自服务端；定时更新仅用于按钮显示，是否允许取消仍由后端决定。
   useEffect(() => {
@@ -56,14 +58,12 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   // 保存实际触发按钮，关闭通过 Portal 渲染的详情后把焦点还给月历。
   function openCalendarDetails(day: Date, button: HTMLButtonElement, bookingId?: string) {
     calendarTrigger.current = button;
-    setNotice('');
     setCalendarSelection({day, bookingId});
   }
 
   function select(booking: TrialBooking, button: HTMLButtonElement) {
     trigger.current = button;
     setError(null);
-    setNotice('');
     setSelected(booking);
   }
 
@@ -75,7 +75,8 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     try {
       const receipt = await trialService.cancel(selected.id);
       onCancelled(receipt);
-      setNotice(copy.bookingCancelledNotice);
+      // 只在收到取消回执后通知，避免提示被误认为属于列表中仍有效的课程。
+      notifySuccess(copy.bookingCancelledNotice);
       setSelected(null);
     } catch (reason) {
       const status = reason instanceof ApiHttpError ? reason.status : 0;
@@ -111,8 +112,8 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     const text = normalize([booking.tutor.name, copy.trialLesson, copy.goals[booking.needs.goal]].join(' '));
     return keywords.every(keyword => text.includes(keyword));
   });
-  const emptyMessage = !bookings.length ? copy.bookingsEmpty
-    : status === 'confirmed' && !filteredByStatus.length ? copy.bookingsUpcomingEmpty : copy.bookingNoMatches;
+  const emptyMessage = status === 'confirmed' && keywords.length === 0
+    ? copy.bookingsUpcomingEmpty : copy.bookingNoMatches;
   const selectedDay = calendarSelection?.day;
   const selectedKey = selectedDay ? dateKey(selectedDay) : null;
   const selectedId = calendarSelection?.bookingId;
@@ -127,17 +128,14 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   const dateFormat = new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'});
   const zone = dateFormat.resolvedOptions().timeZone;
 
-  const statusNotice = <p ref={feedback} tabIndex={-1} role="status"
-    className={notice ? 'text-sm text-primary' : 'sr-only'}>{notice}</p>;
-
   return <div className="grid gap-4">
-    {view === 'list' && statusNotice}
     {/* 桌面工具栏左侧切视图，右侧筛课程。窄屏允许控件换行。 */}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className={trialStyles.switchGroup} role="group" aria-label={copy.bookingView}>
         {([{value: 'list', icon: LayoutList, label: copy.bookingListView},
           {value: 'calendar', icon: CalendarDays, label: copy.bookingCalendarView}] as const).map(({value, icon: Icon, label}) =>
-          <button key={value} type="button" className={trialStyles.switchButton + (view === value ? ' ' + trialStyles.switchActive : '')}
+          <button key={value} ref={view === value ? viewButton : undefined} type="button"
+            className={trialStyles.switchButton + (view === value ? ' ' + trialStyles.switchActive : '')}
             aria-pressed={view === value} onClick={() => changeView(value)}>
             <Icon aria-hidden="true" className="size-4"/>{label}
           </button>)}
@@ -177,8 +175,7 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
       onSelectDay={(day, button) => openCalendarDetails(day, button)}
       onSelectBooking={openCalendarDetails}/>}
     {view === 'list' && <BookingTimeline matches={matches} nextId={active[0]?.id} emptyMessage={emptyMessage}
-      canBookNew={!bookings.length} copy={copy} locale={locale}
-      now={now} onCancel={select} onBookNew={onBookNew}/>}
+      copy={copy} locale={locale} now={now} onCancel={select}/>}
     <Dialog.Root open={view === 'calendar' && Boolean(selectedDay)} onOpenChange={open => {
       if (!open) setCalendarSelection(undefined);
     }}>
@@ -197,10 +194,9 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <Button type="button" size="icon-sm" variant="ghost" aria-label={copy.close}><X aria-hidden="true"/></Button>
+              <Button ref={calendarCloseButton} type="button" size="icon-sm" variant="ghost" aria-label={copy.close}><X aria-hidden="true"/></Button>
             </Dialog.Close>
           </div>
-          {statusNotice}
           {detailBookings.length ? <ul className="grid gap-3">
             {detailBookings.map(booking => <li key={booking.id}>
               <BookingCard booking={booking} copy={copy} locale={locale} now={now} onCancel={select}/>
@@ -220,9 +216,9 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
           onEscapeKeyDown={event => {if (submitting.current) event.preventDefault();}}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            // 取消成功后原按钮会消失，将焦点移到列表中的结果提示。
+            // 原按钮被移除时，将焦点留在当前视图，浮动通知不抢焦点。
             if (trigger.current?.isConnected) trigger.current.focus();
-            else feedback.current?.focus();
+            else (calendarCloseButton.current ?? viewButton.current)?.focus();
           }}>
           <div>
             <AlertDialog.Title className="text-lg font-semibold">{copy.cancelBooking}</AlertDialog.Title>
@@ -237,10 +233,16 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
           </div>}
           {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{copy[error]}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <AlertDialog.Cancel asChild><Button type="button" variant="outline" disabled={busy}>{copy.keepBooking}</Button></AlertDialog.Cancel>
+            <AlertDialog.Cancel asChild>
+              <Button type="button" variant="outline" disabled={busy}
+                className="rounded-lg dark:border-brand-line dark:bg-card dark:text-card-foreground dark:hover:bg-brand-soft">
+                {copy.keepBooking}
+              </Button>
+            </AlertDialog.Cancel>
             {error === 'bookingMissing' || error === 'cancelWindowClosed'
               ? <Button type="button" onClick={() => {setSelected(null); onRefresh();}}>{copy.refreshBookings}</Button>
-              : <Button type="button" variant="destructive" disabled={busy} onClick={() => void cancel()}>
+              : <Button type="button" variant="destructive" disabled={busy} onClick={() => void cancel()}
+                className="rounded-lg dark:border dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 dark:hover:bg-rose-900">
                 {busy ? copy.cancellingBooking : copy.confirmCancellation}
               </Button>}
           </div>

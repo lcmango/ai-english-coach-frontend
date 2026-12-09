@@ -12,6 +12,8 @@ export type Tutor = {
 // 时间字段为带时区的 ISO 8601 字符串，显示时转换为用户本地时间。
 export type TrialSlot = {id: string; starts_at: string; ends_at: string};
 
+export type TrialQuota = {limit: number; remaining: number};
+
 // 老师管理未来时段时，同时展示开放状态和有效预约状态。
 export type TutorTrialSlot = TrialSlot & {is_open: boolean; is_booked: boolean};
 

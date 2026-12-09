@@ -17,6 +17,8 @@ function statusOf(error: unknown) {
 function useTrialQuery<T>(load: Loader<T>, key = '', enabled = true) {
   const [{attempt, keepReady}, setRequest] = useState({attempt: 0, keepReady: false});
   const [snapshot, setSnapshot] = useState<{key: string; attempt: number; result: Result<T>}>();
+  // 切换查询标识时丢弃快照，退出再登录同一账号也不会复用旧额度。
+  if (snapshot && snapshot.key !== key) setSnapshot(undefined);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -43,6 +45,11 @@ function useTrialQuery<T>(load: Loader<T>, key = '', enabled = true) {
 
 const loadTutors = (_key: string, signal: AbortSignal) => tutorService.list(signal);
 const loadBookings = (_key: string, signal: AbortSignal) => trialService.list(signal);
+const loadTrialQuota = (_accountId: string, signal: AbortSignal) => trialService.getQuota(signal);
+
+// 试听资格由所有老师共享，按已确认的学员会话查询。历史预约如何计入由后端计算。
+export const useTrialQuotaQuery = (accountId?: string) =>
+  useTrialQuery(loadTrialQuota, accountId, Boolean(accountId));
 
 const loadTutorBookings = (_accountId: string, signal: AbortSignal) => trialService.listForTutor(signal);
 
@@ -122,7 +129,12 @@ export function useTrialBooking() {
     try {
       return {booking: await trialService.create(slotId, needs)} as const;
     } catch (error) {
-      return {status: statusOf(error)} as const;
+      const status = statusOf(error);
+      const detail = error instanceof ApiHttpError
+        ? (error.body as {detail?: {code?: string}} | null)?.detail
+        : undefined;
+      // 额度用尽和时段冲突都返回 409，只有时段冲突需要清掉当前选择。
+      return {status, quotaExhausted: status === 409 && detail?.code === 'trial_quota_exhausted'} as const;
     } finally {
       pending.current = false;
       setBusy(false);

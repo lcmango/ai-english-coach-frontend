@@ -7,9 +7,9 @@ import {calendarMonth, dateKey, formatSlotTime, type TrialCopy} from './trialUti
 import type {TrialSlot} from '@/types/trial';
 
 // 快捷时段和月历使用同一批后端时段，以设备本地日期展示，以 UUID 保存选择。
-export default function TrialSchedule({slots, selected, locale, copy, disabled, busy, needsLogin, confirmButton, onSelect, onConfirm}: {
+export default function TrialSchedule({slots, selected, locale, copy, disabled, busy, needsLogin, confirmDisabled, confirmButton, onSelect, onConfirm}: {
   slots: TrialSlot[]; selected: TrialSlot | null; locale: string; copy: TrialCopy; disabled: boolean; busy: boolean;
-  needsLogin: boolean; confirmButton: Ref<HTMLButtonElement>;
+  needsLogin: boolean; confirmDisabled: boolean; confirmButton: Ref<HTMLButtonElement>;
   onSelect: (slot: TrialSlot | null) => void; onConfirm: () => void;
 }) {
   const start = (slot: TrialSlot) => new Date(slot.starts_at);
@@ -97,7 +97,7 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
         {selected ? <><Clock3 size={16} className="shrink-0" aria-hidden="true"/>{dateLabel(start(selected))} · {formatSlotTime(selected, locale)}</> : copy.pickTime}
       </span>
       <button ref={confirmButton} type="button" className={trialStyles.trialPrimary + ' max-[650px]:w-full'}
-        disabled={selected === null || disabled} onClick={onConfirm}>
+        disabled={selected === null || disabled || confirmDisabled} onClick={onConfirm}>
         {busy ? copy.bookingBusy : needsLogin ? copy.loginAndContinue : copy.confirm}
       </button>
     </div>

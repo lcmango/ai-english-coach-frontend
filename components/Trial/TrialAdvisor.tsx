@@ -2,6 +2,8 @@
 
 import {trialStyles} from './trialStyles';
 import {Fragment, useEffect, useRef, useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {ArrowDown, ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
 import {emptyNeeds, parseNeeds, type TrialCopy} from './trialUtils';
 import {useTutors} from '@/stores/trialStore';
@@ -16,6 +18,9 @@ import MyBookings from './MyBookings';
 import TrialBookingStep from './TrialBookingStep';
 import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import TutorMatches from './TutorMatches';
+import TrialQuotaStatus from './TrialQuotaStatus';
+import TrialBookingSummary, {TrialBookingSummarySkeleton} from './TrialBookingSummary';
+import {useTrialQuota} from './TrialQuotaProvider';
 
 type Exchange = {question?: string; user: string; advisor: string};
 type View = 'sample' | 'outline' | null;
@@ -32,7 +37,10 @@ function nearChatEnd(area: HTMLDivElement, latest?: HTMLElement | null) {
 // 保留原有顾问、老师推荐、独立排期和回执四种界面。仅由真实接口提供老师和预约数据。
 export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; account: AccountMessages; locale: string}) {
   const {result, retry} = useTutors();
-  const {user, phase} = useAccountSession();
+  const router = useRouter();
+  const {user, phase, retrySession} = useAccountSession();
+  const {result: quota, retry: refreshQuota} = useTrialQuota();
+  const canBook = phase === 'ready' && (!user || (quota.phase === 'ready' && quota.data.remaining > 0));
   const [needs, setNeeds] = useState<TrialDraft>(emptyNeeds);
   const [history, setHistory] = useState<Exchange[]>([]);
   const [teacherChoice, setTeacherChoice] = useState<string | null>(null);
@@ -162,6 +170,32 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     append(text, copy.help);
   }
 
+  // 直接访问旧链接也先检查额度。保留已打开的排期和成功回执，让它们处理各自的反馈。
+  if (!showBookings && !showBookingsLogin && !booking && !scheduling && !canBook) {
+    if (phase === 'checking' || (phase === 'ready' && quota.phase === 'loading')) {
+      return <TrialBookingSummarySkeleton label={copy.loading}/>;
+    }
+    const exhausted = quota.phase === 'ready' && quota.data.remaining === 0;
+    if (phase === 'ready' && exhausted && user && !user.is_tutor) {
+      return <TrialBookingSummary copy={copy} locale={locale} accountId={user.id}/>;
+    }
+    return <section className={trialStyles.trialBody + ' grid gap-3 rounded-3xl border border-brand-line bg-brand-panel'}>
+      {phase === 'failed' ? <>
+          <p role="alert">{account.unavailable}</p>
+          <button type="button" className={trialStyles.trialTextButton + ' justify-self-start'}
+            onClick={retrySession}>{account.retry}</button>
+        </> : <>
+          <TrialQuotaStatus result={quota} copy={copy} retry={refreshQuota}
+            onLogin={() => {
+              retrySession();
+              router.push('/' + locale + '/login');
+            }} loginLabel={account.login}/>
+          {exhausted && <Link className={trialStyles.trialPrimary + ' justify-self-start'}
+            href={'/' + locale + '/bookings'}>{user?.is_tutor ? copy.tutorSchedule : copy.myBookings}</Link>}
+        </>}
+    </section>;
+  }
+
   const transcript = <div className="grid gap-2" role="log" aria-label={copy.advisor} aria-live="polite">
     {history.map((message, index) => <Fragment key={index}>
       {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
@@ -203,7 +237,8 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
       tabIndex={stage !== 2 ? -1 : undefined} onScroll={event => {
         if (showLatest && nearChatEnd(event.currentTarget, ready ? latestReply.current : null)) setShowLatest(false);
       }}>
-      {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale} onRestart={restart}/>
+      {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale}
+        onRestart={canBook ? restart : undefined}/>
       : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
         locale={locale} copy={copy} account={account} onBack={() => {setScheduledTutor(null); retry();}} onBooked={confirm}/>
       : <div className="trial-chat-content">

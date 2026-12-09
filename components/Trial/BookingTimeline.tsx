@@ -1,27 +1,22 @@
 'use client';
 
-import Link from 'next/link';
 import type {ReactNode} from 'react';
-import {Button} from '@/components/ui/button';
 import type {TrialBooking} from '@/types/trial';
 import BookingCard from './BookingCard';
 import {groupBookingsByDay, isUpcomingBooking, type TrialCopy} from './trialUtils';
 
-export default function BookingTimeline({matches, nextId, emptyMessage, canBookNew, copy, locale, now, onCancel, onBookNew}: {
-  matches: TrialBooking[]; nextId?: string; emptyMessage: string; canBookNew: boolean;
+export default function BookingTimeline({matches, nextId, emptyMessage, copy, locale, now, onCancel}: {
+  matches: TrialBooking[]; nextId?: string; emptyMessage: string;
   copy: TrialCopy; locale: string; now: number;
-  onCancel: (booking: TrialBooking, trigger: HTMLButtonElement) => void; onBookNew?: () => void;
+  onCancel: (booking: TrialBooking, trigger: HTMLButtonElement) => void;
 }) {
   return <section className="grid gap-5" aria-label={copy.bookingListView}>
     {matches.length > 0 ? <BookingDayTimeline bookings={matches} locale={locale} now={now}
       renderBooking={booking => <BookingCard booking={booking} copy={copy} locale={locale} now={now} onCancel={onCancel}
-        showDate={false} nextLesson={booking.id === nextId}/>}/> : <div className="grid justify-items-start gap-3 rounded-xl border border-dashed border-border p-4">
+        showDate={false} nextLesson={booking.id === nextId}/>}/> : <div className="grid min-h-40 place-items-center rounded-xl border border-dashed border-border p-4 text-center sm:min-h-56">
       <p role="status" className="text-sm text-muted-foreground">
         {emptyMessage}
       </p>
-      {canBookNew && (onBookNew
-        ? <Button type="button" variant="outline" size="sm" onClick={onBookNew}>{copy.entry}</Button>
-        : <Button variant="outline" size="sm" asChild><Link href={'/' + locale + '/trial'}>{copy.entry}</Link></Button>)}
     </div>}
   </section>;
 }

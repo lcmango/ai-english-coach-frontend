@@ -1,11 +1,12 @@
 import {apiClient} from './api';
-import type {TrialBooking, TrialNeeds, TutorTrialBooking, TutorTrialSlot, TutorSlotChange} from '@/types/trial';
+import type {TrialBooking, TrialNeeds, TrialQuota, TutorTrialBooking, TutorTrialSlot, TutorSlotChange} from '@/types/trial';
 
 const tutorSlotsPath = '/tutor/me/trial-slots';
 
 // 预约操作由后端使用 Cookie 鉴权。重复提交同一时段时返回原预约。
 export const trialService = {
   list: (signal?: AbortSignal) => apiClient.get<TrialBooking[]>('/trial-bookings', {signal}),
+  getQuota: (signal?: AbortSignal) => apiClient.get<TrialQuota>('/trial-bookings/quota', {signal}),
   listForTutor: (signal?: AbortSignal) =>
     apiClient.get<TutorTrialBooking[]>('/tutor/me/trial-bookings', {signal}),
   listTutorSlots: (signal?: AbortSignal) => apiClient.get<TutorTrialSlot[]>(tutorSlotsPath, {signal}),

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {Globe} from 'lucide-react';
 import HeaderAccount from '@/components/Account/HeaderAccount';
+import TrialEntry from '@/components/Trial/TrialEntry';
 import type {AppMessages} from '@/i18n/messages';
 import ThemeToggle from './ThemeToggle';
 import {brandStyles} from './brandStyles';
@@ -46,8 +47,8 @@ export default function SiteHeader({locale, page, messages}: {
       </div>
       {/* 试听是页头的主操作，沿用首页的品牌黄色和小圆角。 */}
       {page !== 'bookings' && <div className="shrink-0 border-s border-brand-line ps-3 max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
-        <Link className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-brand-action px-3.5 text-sm font-bold text-brand-on-action hover:bg-brand-action-hover aria-[current=page]:bg-brand-action-hover max-[760px]:px-2 max-[760px]:text-xs max-[365px]:text-[11px]"
-          href={homeHref + '/trial'} aria-current={page === 'trial' ? 'page' : undefined}>{trial.entry}</Link>
+        <TrialEntry className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-brand-action px-3.5 text-sm font-bold text-brand-on-action hover:bg-brand-action-hover aria-[current=page]:bg-brand-action-hover max-[760px]:px-2 max-[760px]:text-xs max-[365px]:text-[11px]"
+          locale={locale} copy={trial} loginLabel={account.login} current={page === 'trial'}/>
       </div>}
     </div>
   </header>;
