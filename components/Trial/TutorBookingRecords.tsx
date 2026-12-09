@@ -1,47 +1,34 @@
 'use client';
 
-import {useState, type ReactNode} from 'react';
+import type {ReactNode} from 'react';
 import {Button} from '@/components/ui/button';
 import type {TutorTrialBooking} from '@/types/trial';
-import BookingDatePicker from './BookingDatePicker';
+import {BookingDayTimeline} from './BookingTimeline';
+import type {BookingDateRange} from './BookingDatePicker';
 import {dateKey, type TrialCopy} from './trialUtils';
 
 const pageSize = 10;
 
-export default function TutorBookingRecords({bookings, copy, locale, page, onPageChange, renderLesson}: {
-  bookings: TutorTrialBooking[]; copy: TrialCopy; locale: string; page: number; onPageChange: (page: number) => void;
+export default function TutorBookingRecords({bookings, copy, locale, now, range, page, onPageChange, renderLesson}: {
+  bookings: TutorTrialBooking[]; copy: TrialCopy; locale: string; now: number; range?: BookingDateRange; page: number; onPageChange: (page: number) => void;
   renderLesson: (booking: TutorTrialBooking) => ReactNode;
 }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  // 学员和状态条件已在课表入口处理。列表额外支持跨周日期范围与本地分页。
+  // 状态和学员已在课表入口筛过。日期范围包含两端，按课程开始的本地日期比较。
   const matches = bookings.filter(booking => {
+    if (!range) return true;
     const day = dateKey(new Date(booking.slot.starts_at));
-    return (!from || day >= from) && (!to || day <= to);
+    return day >= range.from && day <= range.to;
   }).reverse();
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const currentPage = Math.min(page, pages);
-  const date = new Intl.DateTimeFormat(locale, {dateStyle: 'full'});
+  // 分页仍按课程条数计算，每页内再按日期分组。
+  const pageBookings = matches.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const number = new Intl.NumberFormat(locale);
   const summary = copy.tutorPageSummary.replace('{page}', number.format(currentPage))
     .replace('{pages}', number.format(pages)).replace('{count}', number.format(matches.length));
-  const fields = [
-    {label: copy.tutorDateFrom, value: from, change: setFrom, max: to || undefined},
-    {label: copy.tutorDateTo, value: to, change: setTo, min: from || undefined},
-  ];
-
   return <section className="grid gap-4" aria-label={copy.bookingListView}>
-    <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-      {fields.map(({change, ...field}) => <BookingDatePicker key={field.label} {...field} locale={locale} copy={copy}
-        onChange={value => {change(value); onPageChange(1);}}/>)}
-    </div>
     {matches.length ? <>
-      <ul className="divide-y divide-brand-line rounded-2xl border border-brand-line bg-brand-panel px-4 sm:px-5">
-        {matches.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(booking => <li key={booking.id} className="grid gap-2 py-3">
-          <p className="text-xs font-semibold text-brand-muted">{date.format(new Date(booking.slot.starts_at))}</p>
-          {renderLesson(booking)}
-        </li>)}
-      </ul>
+      <BookingDayTimeline bookings={pageBookings} locale={locale} now={now} renderBooking={renderLesson}/>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-brand-muted" role="status">{summary}</p>
         {pages > 1 && <div className="flex gap-2">
@@ -49,6 +36,6 @@ export default function TutorBookingRecords({bookings, copy, locale, page, onPag
           <Button type="button" size="sm" variant="outline" disabled={currentPage === pages} onClick={() => onPageChange(currentPage + 1)}>{copy.tutorNextPage}</Button>
         </div>}
       </div>
-    </> : <p role="status" className="rounded-xl border border-dashed border-brand-line p-4 text-brand-muted">{copy.bookingNoMatches}</p>}
+    </> : <p role="status" className="grid min-h-40 place-items-center rounded-xl border border-dashed border-brand-line p-4 text-center text-brand-muted">{copy.bookingNoMatches}</p>}
   </section>;
 }

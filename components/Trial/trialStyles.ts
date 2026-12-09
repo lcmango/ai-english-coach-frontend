@@ -7,8 +7,8 @@ export const trialStyles = {
   switchActive: 'bg-brand-panel text-brand-accent shadow-xs',
   // 已预约状态使用成对的前景与背景色，避免在浅底上出现浅黄字。
   bookingConfirmedBadge: 'bg-brand-action text-brand-on-action dark:bg-brand-selected dark:text-brand-accent',
-  // 师生两种日历共用课程卡片配色。取消和结束使用中性色，当前预约用品牌色强调。
-  calendarBookingActive: 'border-brand-action bg-brand-selected text-brand-accent hover:bg-brand-soft',
+  // 师生端日历共用高亮：当前预约用暖黄实底，已结束或取消的课程用中性色。
+  calendarBookingActive: 'border-brand-action bg-brand-action/55 text-brand-on-action hover:bg-brand-action/70 dark:bg-brand-action/28 dark:text-brand-accent dark:hover:bg-brand-action/35',
   calendarBookingInactive: 'border-brand-line bg-brand-soft text-brand-muted hover:bg-brand-selected',
   trialWrap: `trial-wrap w-[min(980px,_calc(100%_-_48px))] mx-auto max-[650.01px]:w-[calc(100%_-_28px)]`,
   trialPrimary: `trial-primary flex items-center justify-center gap-2 min-h-[39px] [padding:9px_17px] rounded-full

@@ -83,7 +83,8 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
                 <span className="hidden sm:inline">{timeRange}</span>
               </time>
               <span className={cn('truncate text-[10px] leading-tight font-semibold sm:text-sm', cancelled && 'line-through')}>{booking.tutor.name}</span>
-              <span className="hidden truncate text-[11px] leading-tight opacity-85 sm:block">{status}</span>
+              <span className={cn('hidden truncate text-[11px] leading-tight sm:block',
+                cancelled || past ? 'opacity-85' : 'font-semibold')}>{status}</span>
             </button>;
           })}
           {/* 同一天超过两节时，保持格子高度，并从「更多」查看当天全部课程。 */}

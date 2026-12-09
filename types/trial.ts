@@ -12,6 +12,12 @@ export type Tutor = {
 // 时间字段为带时区的 ISO 8601 字符串，显示时转换为用户本地时间。
 export type TrialSlot = {id: string; starts_at: string; ends_at: string};
 
+// 老师管理未来时段时，同时展示开放状态和有效预约状态。
+export type TutorTrialSlot = TrialSlot & {is_open: boolean; is_booked: boolean};
+
+export type TutorSlotChange = {starts_at: string; is_open: boolean};
+export type TutorSlotConflict = {starts_at: string; reason: 'booked' | 'started' | 'outside_booking_window'};
+
 // 表单可以暂时缺少答案，创建预约时三项都必须有值。
 export type TrialNeeds = {audience: 'child' | 'adult'; level: number; goal: number};
 export type TrialDraft = {[K in keyof TrialNeeds]: TrialNeeds[K] | null};

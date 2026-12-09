@@ -17,6 +17,7 @@ const config: NextConfig = {
       {source: API_BASE + '/auth/:path*', destination: origin + API_BASE + '/auth/:path*'},
       {source: API_BASE + '/tutors/:path*', destination: origin + API_BASE + '/tutors/:path*'},
       {source: API_BASE + '/tutor/me/trial-bookings', destination: origin + API_BASE + '/tutor/me/trial-bookings'},
+      {source: API_BASE + '/tutor/me/trial-slots/:path*', destination: origin + API_BASE + '/tutor/me/trial-slots/:path*'},
       {source: API_BASE + '/trial-bookings/:path*', destination: origin + API_BASE + '/trial-bookings/:path*'},
     ];
   },

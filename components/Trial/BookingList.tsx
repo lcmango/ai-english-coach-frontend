@@ -49,6 +49,8 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
     setView(next);
     // 日期筛选只属于日历视图，切回列表时关闭日期详情，列表筛选和浏览月份各自保留。
     if (next === 'list') setCalendarSelection(undefined);
+    // 已取消课程只在列表可查，从取消记录进入月历时恢复「全部状态」。
+    if (next === 'calendar' && status === 'cancelled') setStatus('all');
   }
 
   // 保存实际触发按钮，关闭通过 Portal 渲染的详情后把焦点还给月历。
@@ -99,7 +101,7 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   const active = bookings.filter(isActive).sort(byStart);
   const previous = bookings.filter(booking => !isActive(booking)).sort((a, b) => byStart(b, a));
   const today = new Date(now);
-  // 列表和日历共用过滤结果。已确认且过了结束时间的课程显示为「已结束」。
+  // 已确认且过了结束时间的课程归入「已结束」。
   const filteredByStatus = status === 'all' ? [...active, ...previous]
     : status === 'confirmed' ? active
     : previous.filter(booking => (booking.status === 'cancelled') === (status === 'cancelled'));
@@ -111,13 +113,14 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
   });
   const emptyMessage = !bookings.length ? copy.bookingsEmpty
     : status === 'confirmed' && !filteredByStatus.length ? copy.bookingsUpcomingEmpty : copy.bookingNoMatches;
-  const initialBooking = matches[0];
   const selectedDay = calendarSelection?.day;
   const selectedKey = selectedDay ? dateKey(selectedDay) : null;
   const selectedId = calendarSelection?.bookingId;
 
-  // 日历格子和日期详情共用筛选后的预约，并按本地日期分组。
-  const bookingsByDay = groupBookingsByDay([...matches].sort(byStart));
+  // 月历格子、日期详情和默认月份共用同一批课程。「全部状态」也排除已取消课程。
+  const calendarMatches = matches.filter(booking => booking.status !== 'cancelled');
+  const initialBooking = calendarMatches[0];
+  const bookingsByDay = groupBookingsByDay([...calendarMatches].sort(byStart));
   const calendarBookings = selectedKey ? (bookingsByDay.get(selectedKey) ?? []) : [];
   const detailBookings = selectedId ? calendarBookings.filter(booking => booking.id === selectedId) : calendarBookings;
   const deadline = selected?.cancellation_deadline;
@@ -154,12 +157,16 @@ export default function BookingList({bookings, copy, locale, onCancelled, onRefr
         <div className="w-full sm:w-36">
           <Select id={statusId} value={status} placeholder={copy.courseStatusFilter} className="h-10 rounded-xl bg-card"
             options={{all: copy.allBookingStatuses, confirmed: copy.bookingConfirmed, completed: copy.bookingCompleted, cancelled: copy.bookingCancelled}}
-            onValueChange={value => setStatus(value as CourseStatusFilter)}/>
+            onValueChange={value => {
+              setStatus(value as CourseStatusFilter);
+              // 切换视图时一并关闭月历日期详情，保留当前搜索词。
+              if (value === 'cancelled') changeView('list');
+            }}/>
         </div>
       </div>
     </div>
     <p className="text-xs text-brand-muted">{copy.zone} · {zone}</p>
-    {view === 'calendar' && !matches.length && <p role="status" className="text-sm text-brand-muted">{emptyMessage}</p>}
+    {view === 'calendar' && !calendarMatches.length && <p role="status" className="text-sm text-brand-muted">{emptyMessage}</p>}
     {view === 'calendar' && <BookingCalendar
       month={month ?? (initialBooking ? new Date(initialBooking.slot.starts_at) : today)} today={today}
       bookingsByDay={bookingsByDay} selectedDay={selectedKey} selectedId={selectedId} locale={locale} copy={copy}

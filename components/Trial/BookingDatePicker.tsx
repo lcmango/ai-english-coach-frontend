@@ -12,77 +12,87 @@ function localDate(value: string) {
   return new Date(year, month - 1, day);
 }
 
-export default function BookingDatePicker({label, value, min, max, locale, copy, onChange}: {
-  label: string; value: string; min?: string; max?: string; locale: string; copy: TrialCopy;
-  onChange: (value: string) => void;
+export type BookingDateRange = {from: string; to: string};
+
+export default function BookingDatePicker({value, locale, copy, onChange}: {
+  value?: BookingDateRange; locale: string; copy: TrialCopy;
+  onChange: (value: BookingDateRange | undefined) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date());
+  const [pendingStart, setPendingStart] = useState<string>();
   const labelId = useId();
-  const valueId = useId();
   const {start, offset, days} = calendarMonth(month);
   const fullDate = new Intl.DateTimeFormat(locale, {dateStyle: 'full'});
   const shortDate = new Intl.DateTimeFormat(locale, {dateStyle: 'medium'});
   const monthFormat = new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric'});
   const weekday = new Intl.DateTimeFormat(locale, {weekday: 'narrow'});
   const today = dateKey(new Date());
+  const rangeLabel = value ? shortDate.formatRange(localDate(value.from), localDate(value.to)) : undefined;
 
   function selectDate(next: string) {
-    onChange(next);
+    // 第一次点击只记录起点。第二次点击才应用筛选，支持反向选择和单日范围。
+    if (!pendingStart) {
+      setPendingStart(next);
+      return;
+    }
+    const [from, to] = [pendingStart, next].sort();
+    onChange({from, to});
     setOpen(false);
   }
 
-  return <div className="grid min-w-0 gap-1">
-    <span id={labelId} className="text-sm font-medium">{label}</span>
-    <Popover.Root open={open} onOpenChange={next => {
-      // 重开时从已选日期或范围边界开始，方便连续设置起止日期。
-      if (next) {
-        const initial = value || (min && today < min ? min : max && today > max ? max : today);
-        setMonth(localDate(initial));
-      }
-      setOpen(next);
-    }}>
-      <Popover.Trigger asChild>
-        <Button type="button" variant="outline" aria-labelledby={labelId + ' ' + valueId}
-          className="w-full min-w-0 justify-start gap-2 border-brand-line bg-brand-panel px-2 text-start sm:px-3">
-          <CalendarDays aria-hidden="true" className="shrink-0 text-brand-accent"/>
-          <span id={valueId} className={value ? 'truncate' : 'truncate text-brand-muted'}>
-            {value ? shortDate.format(localDate(value)) : copy.tutorPickDate}
-          </span>
-        </Button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} collisionPadding={12} aria-label={label}
-          className="z-50 max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-24px)] overflow-auto rounded-xl border border-brand-line bg-brand-panel p-3 text-foreground shadow-lg">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.prevMonth}
-              onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() - 1, 1))}><ChevronLeft aria-hidden="true"/></Button>
-            <p className="text-sm font-semibold" aria-live="polite">{monthFormat.format(start)}</p>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.nextMonth}
-              onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() + 1, 1))}><ChevronRight aria-hidden="true"/></Button>
-          </div>
-          <div className="grid grid-cols-7 gap-0.5 text-center">
-            {Array.from({length: 7}, (_, index) => <span key={'weekday-' + index} aria-hidden="true"
-              className="py-1 text-xs text-brand-muted">{weekday.format(new Date(2024, 0, index + 1))}</span>)}
-            {Array.from({length: offset}, (_, index) => <span key={'offset-' + index} aria-hidden="true"/>)}
-            {days.map(day => {
-              const key = dateKey(day);
-              const selected = key === value;
-              // 限制与另一端点交叉，同时保留选中和今天的提示。
-              return <button key={key} type="button" aria-label={fullDate.format(day)} aria-pressed={selected}
-                aria-current={key === today ? 'date' : undefined} disabled={Boolean((min && key < min) || (max && key > max))}
-                className={`grid min-h-8 place-items-center rounded-md text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-40 ${selected
-                  ? 'bg-brand-action font-semibold text-brand-on-action'
-                  : 'enabled:hover:bg-brand-soft ' + (key === today ? 'font-semibold text-brand-accent underline' : '')}`}
-                onClick={() => selectDate(key)}>{day.getDate()}</button>;
-            })}
-          </div>
-          <div className="mt-2 flex justify-between gap-2 border-t border-brand-line pt-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setMonth(localDate(today))}>{copy.calendarToday}</Button>
-            {value && <Button type="button" variant="ghost" size="sm" onClick={() => selectDate('')}>{copy.tutorClearDate}</Button>}
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  </div>;
+  return <Popover.Root open={open} onOpenChange={next => {
+    // 重开时从已应用范围的起始月份开始，关闭弹层会丢弃未完成的选择。
+    setPendingStart(undefined);
+    if (next) setMonth(localDate(value?.from ?? today));
+    setOpen(next);
+  }}>
+    <Popover.Trigger asChild>
+      <Button type="button" variant="outline" aria-labelledby={labelId}
+        title={rangeLabel}
+        className="h-10 min-w-0 max-w-full justify-start gap-2 rounded-xl border-brand-line bg-brand-panel px-3 text-start font-normal">
+        <CalendarDays aria-hidden="true" className="shrink-0 text-brand-accent"/>
+        <span id={labelId} className="truncate text-muted-foreground">
+          {rangeLabel ?? copy.tutorDateRange}
+        </span>
+      </Button>
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Content align="end" sideOffset={6} collisionPadding={12} aria-label={copy.tutorDateRange}
+        className="z-50 max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-24px)] overflow-auto rounded-xl border border-brand-line bg-brand-panel p-3 text-foreground shadow-lg">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.prevMonth}
+            onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() - 1, 1))}><ChevronLeft aria-hidden="true"/></Button>
+          <p className="text-sm font-semibold" aria-live="polite">{monthFormat.format(start)}</p>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.nextMonth}
+            onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() + 1, 1))}><ChevronRight aria-hidden="true"/></Button>
+        </div>
+        <p className="mb-2 text-xs text-brand-muted" aria-live="polite">{pendingStart ? copy.tutorDateTo : copy.tutorDateFrom}</p>
+        <div className="grid grid-cols-7 gap-0.5 text-center">
+          {Array.from({length: 7}, (_, index) => <span key={'weekday-' + index} aria-hidden="true"
+            className="py-1 text-xs text-brand-muted">{weekday.format(new Date(2024, 0, index + 1))}</span>)}
+          {Array.from({length: offset}, (_, index) => <span key={'offset-' + index} aria-hidden="true"/>)}
+          {days.map(day => {
+            const key = dateKey(day);
+            const endpoint = pendingStart ? key === pendingStart : key === value?.from || key === value?.to;
+            const withinRange = !pendingStart && Boolean(value && key > value.from && key < value.to);
+            return <button key={key} type="button" aria-label={fullDate.format(day)} aria-pressed={endpoint || withinRange}
+              aria-current={key === today ? 'date' : undefined}
+              className={`grid min-h-8 place-items-center rounded-md text-sm tabular-nums ${endpoint
+                ? 'bg-brand-action font-semibold text-brand-on-action'
+                : withinRange ? 'bg-brand-action/25 hover:bg-brand-action/40'
+                  : 'hover:bg-brand-soft ' + (key === today ? 'font-semibold text-brand-accent underline' : '')}`}
+              onClick={() => selectDate(key)}>{day.getDate()}</button>;
+          })}
+        </div>
+        <div className="mt-2 flex justify-between gap-2 border-t border-brand-line pt-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setMonth(localDate(today))}>{copy.calendarToday}</Button>
+          {(value || pendingStart) && <Button type="button" variant="ghost" size="sm" onClick={() => {
+            onChange(undefined);
+            setOpen(false);
+          }}>{copy.tutorClearDate}</Button>}
+        </div>
+      </Popover.Content>
+    </Popover.Portal>
+  </Popover.Root>;
 }
