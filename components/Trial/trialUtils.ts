@@ -1,5 +1,6 @@
 import type {TrialMessages} from '@/i18n/messages';
 import type {TrialBooking, TrialDraft, TrialSlot} from '@/types/trial';
+import type {LessonBookingStatus} from '@/types/lesson';
 
 export type TrialCopy = TrialMessages;
 
@@ -20,8 +21,22 @@ export function groupBookingsByDay<T extends {slot: TrialSlot}>(bookings: readon
   return groups;
 }
 
-export function isUpcomingBooking(booking: Pick<TrialBooking, 'status' | 'slot'>, now: number) {
+export function isUpcomingBooking(booking: Pick<TrialBooking, 'slot'> & {status: LessonBookingStatus}, now: number) {
   return booking.status === 'confirmed' && Date.parse(booking.slot.ends_at) > now;
+}
+
+export function compareBookingStart(a: {slot: TrialSlot}, b: {slot: TrialSlot}) {
+  return Date.parse(a.slot.starts_at) - Date.parse(b.slot.starts_at);
+}
+
+// 师生列表统一按开课时间排：待上课从近到远，历史和取消记录从新到旧。
+export function orderBookingList<T extends Parameters<typeof isUpcomingBooking>[0]>(bookings: readonly T[], now: number) {
+  const upcoming: T[] = [];
+  const history: T[] = [];
+  for (const booking of bookings) {
+    (isUpcomingBooking(booking, now) ? upcoming : history).push(booking);
+  }
+  return {upcoming: upcoming.sort(compareBookingStart), history: history.sort((a, b) => compareBookingStart(b, a))};
 }
 
 // 两个月历共用周一开头的网格。用本地年月日构造日期，跨夏令时也不按固定毫秒数推进。

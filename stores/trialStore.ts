@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import {tutorService} from '@/services/tutorService';
 import {trialService} from '@/services/trialService';
+import {lessonService} from '@/services/lessonService';
 import type {TrialBooking, TrialNeeds, TutorTrialSlot, TutorSlotChange, TutorSlotConflict} from '@/types/trial';
 
 type Result<T> = {phase: 'loading'} | {phase: 'ready'; data: T} | {phase: 'failed'; status: number};
@@ -14,7 +15,7 @@ function statusOf(error: unknown) {
 }
 
 // 读取数据随资源标识和重试次数更新。切换老师后取消旧请求，也隐藏旧时段。
-function useTrialQuery<T>(load: Loader<T>, key = '', enabled = true) {
+export function useTrialQuery<T>(load: Loader<T>, key = '', enabled = true) {
   const [{attempt, keepReady}, setRequest] = useState({attempt: 0, keepReady: false});
   const [snapshot, setSnapshot] = useState<{key: string; attempt: number; result: Result<T>}>();
   // 切换查询标识时丢弃快照，退出再登录同一账号也不会复用旧额度。
@@ -51,7 +52,7 @@ const loadTrialQuota = (_accountId: string, signal: AbortSignal) => trialService
 export const useTrialQuotaQuery = (accountId?: string) =>
   useTrialQuery(loadTrialQuota, accountId, Boolean(accountId));
 
-const loadTutorBookings = (_accountId: string, signal: AbortSignal) => trialService.listForTutor(signal);
+const loadTutorBookings = (_accountId: string, signal: AbortSignal) => lessonService.listForTutor(signal);
 
 // 账号 ID 只用于隔离前端查询，老师身份和预约归属由后端按 Cookie 判断。
 // 开发预览是独立数据源，避免请求真实课表或把样例混入账号数据。

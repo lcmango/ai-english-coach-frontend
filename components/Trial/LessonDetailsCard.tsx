@@ -2,20 +2,21 @@ import type {ReactNode, MouseEventHandler} from 'react';
 import {CalendarDays, ExternalLink} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import type {TrialBooking} from '@/types/trial';
+import type {LessonBookingStatus} from '@/types/lesson';
 import {trialStyles} from './trialStyles';
 import {formatSlot, formatSlotTime, isUpcomingBooking, meetingLink, type TrialCopy} from './trialUtils';
 
 // 师生详情共用布局。调用方提供对方的头像和显示信息，取消操作由学生端按权限传入。
 export default function LessonDetailsCard({booking, avatar, name, subject, copy, locale, now, onCancel,
-  cancellationClosed = false, meetingNote, showDate = true, nextLesson = false}: {
-  booking: Pick<TrialBooking, 'status' | 'slot' | 'meeting_url'>;
+  cancellationClosed = false, meetingNote, showDate = true, nextLesson = false, formal = false, showConfirmedMeeting = false}: {
+  booking: Pick<TrialBooking, 'slot' | 'meeting_url'> & {status: LessonBookingStatus};
   avatar: ReactNode; name: string; subject: string; copy: TrialCopy; locale: string; now: number;
   onCancel?: MouseEventHandler<HTMLButtonElement>;
-  cancellationClosed?: boolean; meetingNote: string; showDate?: boolean; nextLesson?: boolean;
+  cancellationClosed?: boolean; meetingNote: string; showDate?: boolean; nextLesson?: boolean; formal?: boolean; showConfirmedMeeting?: boolean;
 }) {
   const upcoming = isUpcomingBooking(booking, now);
   const cancelled = booking.status === 'cancelled';
-  const meeting = upcoming ? meetingLink(booking.meeting_url) : null;
+  const meeting = upcoming || (showConfirmedMeeting && booking.status === 'confirmed') ? meetingLink(booking.meeting_url) : null;
   const duration = (Date.parse(booking.slot.ends_at) - Date.parse(booking.slot.starts_at)) / 60_000;
 
   return <article className={`min-w-0 rounded-2xl border bg-card px-4 py-3.5 sm:px-5 ${nextLesson ? 'border-brand-line border-s-4 border-s-brand-accent' : 'border-border'}`}>
@@ -29,7 +30,9 @@ export default function LessonDetailsCard({booking, avatar, name, subject, copy,
         </div>
       </div>
       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${upcoming ? trialStyles.bookingConfirmedBadge : 'bg-brand-soft text-brand-muted'}`}>
-        {cancelled ? copy.bookingCancelled : upcoming ? copy.bookingConfirmed : copy.bookingCompleted}
+        {cancelled ? copy.bookingCancelled : booking.status === 'student_no_show' ? copy.lessonNoShow
+          : booking.status === 'confirmed' && !upcoming && formal ? copy.lessonAwaitingSettlement
+          : upcoming ? copy.bookingConfirmed : copy.bookingCompleted}
       </span>
     </div>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-3">

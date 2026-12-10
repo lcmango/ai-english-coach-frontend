@@ -1,6 +1,8 @@
 // 试听对话、排期和回执共用的 Tailwind 样式。
 export const trialStyles = {
   courseHeading: 'text-2xl font-semibold tracking-tight sm:text-3xl',
+  calendarToday: 'border border-brand-action-hover bg-brand-action/30 font-semibold text-foreground hover:bg-brand-action/50 hover:text-foreground dark:border-brand-action/45 dark:bg-brand-action/10 dark:text-brand-accent dark:hover:bg-brand-action/20 dark:hover:text-brand-accent',
+  courseListLoading: 'grid min-h-40 place-items-center p-4 text-center text-sm text-brand-muted sm:min-h-56',
   // 师生端共用分段切换，键盘焦点与选中态都用背景区分。
   switchGroup: 'inline-flex w-fit flex-wrap gap-1 rounded-xl bg-brand-soft p-1',
   switchButton: 'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:bg-brand-selected',

@@ -2,23 +2,25 @@
 
 import type {ReactNode} from 'react';
 import {Button} from '@/components/ui/button';
-import type {TutorTrialBooking} from '@/types/trial';
+import type {TutorBooking} from '@/types/lesson';
 import {BookingDayTimeline} from './BookingTimeline';
 import type {BookingDateRange} from './BookingDatePicker';
-import {dateKey, type TrialCopy} from './trialUtils';
+import {dateKey, orderBookingList, type TrialCopy} from './trialUtils';
 
 const pageSize = 10;
 
 export default function TutorBookingRecords({bookings, copy, locale, now, range, page, onPageChange, renderLesson}: {
-  bookings: TutorTrialBooking[]; copy: TrialCopy; locale: string; now: number; range?: BookingDateRange; page: number; onPageChange: (page: number) => void;
-  renderLesson: (booking: TutorTrialBooking) => ReactNode;
+  bookings: TutorBooking[]; copy: TrialCopy; locale: string; now: number; range?: BookingDateRange; page: number; onPageChange: (page: number) => void;
+  renderLesson: (booking: TutorBooking) => ReactNode;
 }) {
   // 状态和学员已在课表入口筛过。日期范围包含两端，按课程开始的本地日期比较。
-  const matches = bookings.filter(booking => {
+  const inRange = bookings.filter(booking => {
     if (!range) return true;
     const day = dateKey(new Date(booking.slot.starts_at));
     return day >= range.from && day <= range.to;
-  }).reverse();
+  });
+  const {upcoming, history} = orderBookingList(inRange, now);
+  const matches = [...upcoming, ...history];
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const currentPage = Math.min(page, pages);
   // 分页仍按课程条数计算，每页内再按日期分组。

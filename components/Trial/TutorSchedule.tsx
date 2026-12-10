@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useId, useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import {CalendarDays, List, Search, Video} from 'lucide-react';
 import {Tabs} from 'radix-ui';
 import AccountAvatar from '@/components/Account/AccountAvatar';
@@ -9,15 +10,15 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Select} from '@/components/ui/select';
 import {useTutorBookings} from '@/stores/trialStore';
-import type {TutorTrialBooking} from '@/types/trial';
-import {dateKey, formatSlot, isUpcomingBooking, meetingLink, type TrialCopy} from './trialUtils';
+import type {TutorBooking} from '@/types/lesson';
+import {compareBookingStart, dateKey, formatSlot, isUpcomingBooking, meetingLink, type TrialCopy} from './trialUtils';
 import {trialStyles} from './trialStyles';
 import TutorCalendar from './TutorCalendar';
 import LessonDetailsCard from './LessonDetailsCard';
 import TutorBookingRecords from './TutorBookingRecords';
 import BookingDatePicker, {type BookingDateRange} from './BookingDatePicker';
+import {readBookingDate, readBookingStatus, updateBookingUrl} from './bookingUrl';
 
-type CourseStatus = 'all' | 'confirmed' | 'completed' | 'cancelled';
 
 export default function TutorSchedule({accountId, copy, locale, preview = false}: {
   accountId: string; copy: TrialCopy; locale: string; preview?: boolean;
@@ -26,11 +27,21 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
   const {result, retry, refresh} = useTutorBookings(accountId, preview);
   const [now, setNow] = useState(Date.now);
   const [student, setStudent] = useState('');
-  const [status, setStatus] = useState<CourseStatus>('all');
-  const [view, setView] = useState<'week' | 'records'>('week');
-  const [recordRange, setRecordRange] = useState<BookingDateRange>();
+  const params = useSearchParams();
+  const statusFilter = readBookingStatus(params.get('status'), 'all');
+  // 周历是默认视图，预约记录可通过 URL 恢复；预览参数由更新函数保留。
+  const view = params.get('view') === 'records' ? 'records' : 'week';
+  // 浏览器后退也可能回到周历，已取消的筛选仅适用于预约记录。
+  const status = view === 'week' && statusFilter === 'cancelled' ? 'all' : statusFilter;
+  const from = params.get('from');
+  const to = params.get('to');
+  const recordRange: BookingDateRange | undefined =
+    from && to && from <= to && readBookingDate(from) && readBookingDate(to) ? {from, to} : undefined;
   const [page, setPage] = useState(1);
   const statusId = useId();
+
+  // 前进后退恢复筛选时也回到第一页；搜索词和分页本身留在本地。
+  useEffect(() => setPage(1), [statusFilter, from, to]);
 
   // 后端只区分已确认和已取消。按当地时间更新课程分组及上课入口。
   useEffect(() => {
@@ -39,7 +50,7 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
   }, []);
 
   const bookings = result.phase === 'ready' ? result.data : [];
-  const upcoming = bookings.filter(booking => isUpcomingBooking(booking, now));
+  const upcoming = bookings.filter(booking => isUpcomingBooking(booking, now)).sort(compareBookingStart);
   const nextLesson = upcoming[0];
   const nextMeeting = nextLesson ? meetingLink(nextLesson.meeting_url) : null;
   const today = dateKey(new Date(now));
@@ -59,10 +70,12 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
   const numberFormat = new Intl.NumberFormat(locale);
 
   // 导师卡片显示学员姓名和上课入口。列表日期由时间线提供，周历详情中保留完整日期。
-  function renderLesson(booking: TutorTrialBooking, showDate: boolean) {
+  function renderLesson(booking: TutorBooking, showDate: boolean) {
     return <LessonDetailsCard booking={booking} name={booking.student_display_name}
       avatar={<AccountAvatar username={booking.student_display_name} className="size-[54px] text-lg"/>}
-      subject={copy.trialLesson} copy={copy} locale={locale} now={now} meetingNote={copy.tutorMeetingPending}
+      formal={booking.lesson_type === 'formal'} showConfirmedMeeting
+      subject={booking.lesson_type === 'formal' ? copy.formalLesson : copy.trialLesson}
+      copy={copy} locale={locale} now={now} meetingNote={copy.tutorMeetingPending}
       showDate={showDate} nextLesson={!showDate && booking.id === nextLesson?.id}/>;
   }
 
@@ -78,7 +91,7 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
         </p>}
       </div>
     </div>
-    {result.phase === 'loading' && <p role="status" className="text-brand-muted">{copy.loading}</p>}
+    {result.phase === 'loading' && <p role="status" className={trialStyles.courseListLoading}>{copy.loading}</p>}
     {result.phase === 'failed' && <>
       <p role="alert" className="text-brand-muted">
         {result.status === 401 ? copy.loginToView : result.status === 403 ? copy.tutorScheduleForbidden : copy.unavailable}
@@ -122,13 +135,10 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
         </div>
       </section>}
       <Tabs.Root value={view} onValueChange={value => {
-        const next = value as typeof view;
-        setView(next);
-        // 从取消记录返回周历时，恢复可用于周历的筛选。
-        if (next === 'week' && status === 'cancelled') {
-          setStatus('all');
-          setPage(1);
-        }
+        const next = value === 'records' ? 'records' : 'week';
+        // 从取消记录返回周历时，同步清除周历不支持的筛选。
+        updateBookingUrl({view: next === 'records' ? 'records' : undefined,
+          ...(next === 'week' && statusFilter === 'cancelled' ? {status: undefined} : {})});
       }} className="grid min-w-0 gap-4">
         {/* 周历和列表是同一课表的两个视图，切换时保留搜索和状态。 */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -153,20 +163,21 @@ export default function TutorSchedule({accountId, copy, locale, preview = false}
                 className="h-10 rounded-xl bg-brand-panel text-muted-foreground"
                 options={{all: copy.allBookingStatuses, confirmed: copy.bookingConfirmed, completed: copy.bookingCompleted, cancelled: copy.bookingCancelled}}
                 onValueChange={value => {
-                  setStatus(value as CourseStatus);
-                  setPage(1);
-                  if (value === 'cancelled') setView('records');
+                  const next = readBookingStatus(value, 'all');
+                  updateBookingUrl({status: next === 'all' ? undefined : next,
+                    ...(next === 'cancelled' ? {view: 'records'} : {})});
                 }}/>
             </div>
             {/* 日期范围只筛列表。切回列表时保留已应用的范围，修改或清空后回到第一页。 */}
             {view === 'records' && <BookingDatePicker value={recordRange} locale={locale} copy={copy}
-              onChange={range => {setRecordRange(range); setPage(1);}}/>}
+              onChange={range => updateBookingUrl({from: range?.from, to: range?.to})}/>}
           </div>
         </div>
         {/* 保留切换前选中的日期和筛选条件。hidden 同时从键盘导航中移除隐藏视图。 */}
         <Tabs.Content forceMount value="week" className="min-w-0 data-[state=inactive]:hidden">
           {bookings.length > 0 && (query || status !== 'all') && !weekBookings.length && <p role="status" className="mb-3 text-sm text-brand-muted">{copy.bookingNoMatches}</p>}
           <TutorCalendar today={new Date(now)} bookings={weekBookings} allBookings={bookings} copy={copy} locale={locale}
+            weekDate={readBookingDate(params.get('week'))} onWeekChange={date => updateBookingUrl({week: date ? dateKey(date) : undefined})}
             accountId={preview ? undefined : accountId} onRefreshBookings={refresh}
             renderLesson={booking => renderLesson(booking, true)}/>
         </Tabs.Content>

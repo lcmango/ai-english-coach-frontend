@@ -3,13 +3,13 @@
 import {CalendarDays, ChevronLeft, ChevronRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/lib/classNames';
-import type {TrialBooking} from '@/types/trial';
+import {studentCourseKey, type StudentCourse} from './studentCourse';
 import {trialStyles} from './trialStyles';
 import {calendarMonth, dateKey, type TrialCopy} from './trialUtils';
 
 export default function BookingCalendar({month, today, bookingsByDay, selectedDay, selectedId, locale, copy,
   onMonthChange, onSelectDay, onSelectBooking}: {
-  month: Date; today: Date; bookingsByDay: ReadonlyMap<string, TrialBooking[]>;
+  month: Date; today: Date; bookingsByDay: ReadonlyMap<string, StudentCourse[]>;
   selectedDay: string | null; selectedId?: string; locale: string; copy: TrialCopy;
   onMonthChange: (month: Date) => void; onSelectDay: (day: Date, button: HTMLButtonElement) => void;
   onSelectBooking: (day: Date, button: HTMLButtonElement, bookingId: string) => void;
@@ -31,7 +31,8 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
         <CalendarDays aria-hidden="true" className="size-5 text-primary"/>{monthLabel}
       </h3>
       <div className="flex items-center gap-1">
-        <Button type="button" size="sm" variant="outline" onClick={() => onMonthChange(today)}>{copy.calendarToday}</Button>
+        <Button type="button" size="sm" variant="ghost" className={trialStyles.calendarToday}
+          onClick={() => onMonthChange(today)}>{copy.calendarToday}</Button>
         <Button type="button" size="icon-sm" variant="ghost" aria-label={copy.prevMonth} onClick={() => moveMonth(-1)}>
           <ChevronLeft aria-hidden="true"/>
         </Button>
@@ -49,42 +50,55 @@ export default function BookingCalendar({month, today, bookingsByDay, selectedDa
         const key = dateKey(date);
         const entries = bookingsByDay.get(key) ?? [];
         const dayActive = selectedDay === key;
+        const isToday = key === todayKey;
         const dateLabel = fullDate.format(date);
 
         // 当前月份的日期共用正常底色，只有月外的占位格置灰。
         return <div key={key} className={cn('flex min-h-[88px] min-w-0 flex-col gap-0.5 p-0.5 sm:min-h-[118px] sm:gap-1 sm:p-2',
           'bg-card', dayActive && 'bg-accent')}>
-          <Button type="button" size="icon-sm" variant={dayActive ? 'default' : 'ghost'}
-            className={cn('size-7 self-start rounded-full text-xs tabular-nums sm:size-8 sm:text-sm',
-              key === todayKey && !dayActive && 'bg-accent font-semibold text-primary')}
-            aria-current={key === todayKey ? 'date' : undefined} aria-pressed={dayActive && !selectedId}
-            aria-label={dateLabel} onClick={event => onSelectDay(date, event.currentTarget)}>
-            {date.getDate()}
-          </Button>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Button type="button" size="icon-sm" variant={dayActive || isToday ? 'default' : 'ghost'}
+              className={cn('size-7 shrink-0 rounded-md text-xs tabular-nums sm:size-8 sm:text-sm',
+                // 今天沿用周历的高对比配色，选中时用描边补充反馈。
+                isToday && 'bg-brand-action font-bold text-brand-on-action hover:bg-brand-action/90',
+                isToday && dayActive && 'ring-2 ring-brand-accent ring-offset-1')}
+              aria-current={isToday ? 'date' : undefined} aria-pressed={dayActive && !selectedId}
+              aria-label={dateLabel} onClick={event => onSelectDay(date, event.currentTarget)}>
+              {date.getDate()}
+            </Button>
+            {isToday && <span aria-hidden="true" className="hidden truncate text-xs font-semibold text-brand-accent lg:inline">
+              {copy.calendarToday}
+            </span>}
+          </div>
           {entries.slice(0, 2).map(booking => {
             const startsAt = new Date(booking.slot.starts_at);
             const endsAt = new Date(booking.slot.ends_at);
             const timeRange = clock.formatRange(startsAt, endsAt);
             const cancelled = booking.status === 'cancelled';
             const past = Date.parse(booking.slot.ends_at) <= today.getTime();
-            const status = cancelled ? copy.bookingCancelled : past ? copy.bookingCompleted : copy.bookingConfirmed;
+            const kind = booking.kind === 'formal' ? copy.formalLesson : copy.trialLesson;
+            const status = cancelled ? copy.bookingCancelled : booking.status === 'student_no_show' ? copy.lessonNoShow
+              : booking.status === 'completed' ? copy.bookingCompleted
+              : past ? (booking.kind === 'formal' ? copy.lessonAwaitingSettlement : copy.bookingCompleted) : copy.bookingConfirmed;
+            const inactive = cancelled || past || booking.status !== 'confirmed';
+            const bookingKey = studentCourseKey(booking);
 
-            return <button type="button" key={booking.id} aria-pressed={selectedId === booking.id}
-              aria-label={[dateLabel, timeRange, booking.tutor.name, status].join(' · ')}
-              onClick={event => onSelectBooking(date, event.currentTarget, booking.id)}
+            return <button type="button" key={bookingKey} aria-pressed={selectedId === bookingKey}
+              aria-label={[dateLabel, timeRange, kind, booking.tutorName, status].join(' · ')}
+              onClick={event => onSelectBooking(date, event.currentTarget, bookingKey)}
               className={cn('grid min-w-0 gap-0.5 rounded-md border-l-[3px] px-0.5 py-1 text-left transition-colors sm:px-2 sm:py-1.5',
-                cancelled || past
+                inactive
                   ? trialStyles.calendarBookingInactive
                   : trialStyles.calendarBookingActive,
-                selectedId === booking.id && 'ring-2 ring-primary ring-offset-1')}>
-              {/* 窄屏格子只放起始时间和老师，完整时间与状态仍可在详情查看。 */}
+                selectedId === bookingKey && 'ring-2 ring-primary ring-offset-1')}>
+              {/* 窄屏显示起始时间、老师和课程类型，完整时间与状态可在详情查看。 */}
               <time dateTime={booking.slot.starts_at} className="truncate text-[9px] leading-tight font-medium tabular-nums sm:text-xs">
                 <span className="sm:hidden">{clock.format(startsAt)}</span>
                 <span className="hidden sm:inline">{timeRange}</span>
               </time>
-              <span className={cn('truncate text-[10px] leading-tight font-semibold sm:text-sm', cancelled && 'line-through')}>{booking.tutor.name}</span>
-              <span className={cn('hidden truncate text-[11px] leading-tight sm:block',
-                cancelled || past ? 'opacity-85' : 'font-semibold')}>{status}</span>
+              <span className={cn('truncate text-[10px] leading-tight font-semibold sm:text-sm', cancelled && 'line-through')}>{booking.tutorName}</span>
+              <span className={cn('truncate text-[9px] leading-tight sm:text-[11px]',
+                inactive ? 'opacity-85' : 'font-semibold')}>{kind}<span className="hidden lg:inline"> · {status}</span></span>
             </button>;
           })}
           {/* 同一天超过两节时，保持格子高度，并从「更多」查看当天全部课程。 */}

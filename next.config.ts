@@ -16,9 +16,12 @@ const config: NextConfig = {
       // 认证、老师与排期、试听预约分别按模块转发，具体端点由 FastAPI 路由处理。
       {source: API_BASE + '/auth/:path*', destination: origin + API_BASE + '/auth/:path*'},
       {source: API_BASE + '/tutors/:path*', destination: origin + API_BASE + '/tutors/:path*'},
+      {source: API_BASE + '/tutor/me/bookings', destination: origin + API_BASE + '/tutor/me/bookings'},
       {source: API_BASE + '/tutor/me/trial-bookings', destination: origin + API_BASE + '/tutor/me/trial-bookings'},
       {source: API_BASE + '/tutor/me/trial-slots/:path*', destination: origin + API_BASE + '/tutor/me/trial-slots/:path*'},
       {source: API_BASE + '/trial-bookings/:path*', destination: origin + API_BASE + '/trial-bookings/:path*'},
+      {source: API_BASE + '/lesson-credits', destination: origin + API_BASE + '/lesson-credits'},
+      {source: API_BASE + '/lesson-bookings/:path*', destination: origin + API_BASE + '/lesson-bookings/:path*'},
     ];
   },
 };
