@@ -3,6 +3,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import {API_BASE} from './lib/constants';
 
 const config: NextConfig = {
+  // Docker 仅打包生产运行所需依赖，保留本地 next start 的默认行为。
+  ...(process.env.DOCKER_BUILD === '1' ? {output: 'standalone' as const} : {}),
   // 与 trade 保持一致，避免开发模式额外重跑 Effect。
   reactStrictMode: false,
 
@@ -12,17 +14,12 @@ const config: NextConfig = {
     const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL;
     if (!backendOrigin) throw new Error('请在 .env 或 .env.local 中配置 NEXT_PUBLIC_BACKEND_URL');
     const {origin} = new URL(backendOrigin);
-    return [
-      // 认证、老师与排期、试听预约分别按模块转发，具体端点由 FastAPI 路由处理。
-      {source: API_BASE + '/auth/:path*', destination: origin + API_BASE + '/auth/:path*'},
-      {source: API_BASE + '/tutors/:path*', destination: origin + API_BASE + '/tutors/:path*'},
-      {source: API_BASE + '/tutor/me/bookings', destination: origin + API_BASE + '/tutor/me/bookings'},
-      {source: API_BASE + '/tutor/me/trial-bookings', destination: origin + API_BASE + '/tutor/me/trial-bookings'},
-      {source: API_BASE + '/tutor/me/trial-slots/:path*', destination: origin + API_BASE + '/tutor/me/trial-slots/:path*'},
-      {source: API_BASE + '/trial-bookings/:path*', destination: origin + API_BASE + '/trial-bookings/:path*'},
-      {source: API_BASE + '/lesson-credits', destination: origin + API_BASE + '/lesson-credits'},
-      {source: API_BASE + '/lesson-bookings/:path*', destination: origin + API_BASE + '/lesson-bookings/:path*'},
-    ];
+    // 只代理版本化 API，保留前端自己的 /api/textbook 等路由。
+    // Swagger 会从同源根路径加载 OpenAPI 定义，OAuth 回调位于 /docs 下。
+    return [API_BASE + '/:path*', '/docs/:path*', '/openapi.json', '/health'].map(source => ({
+      source,
+      destination: origin + source,
+    }));
   },
 };
 

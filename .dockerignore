@@ -1,0 +1,10 @@
+# 排除本机依赖、密钥和已有构建产物
+.git
+.env*
+node_modules
+.pnpm-store
+.next
+*.tsbuildinfo
+*.tar*
+*.log
+.DS_Store
