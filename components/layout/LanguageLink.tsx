@@ -4,8 +4,20 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {Globe} from 'lucide-react';
 import {useLayoutEffect} from 'react';
+import {localeCookieMaxAge, localeCookieName} from '@/i18n/routing';
 
 const positionKey = 'home-language-position';
+
+// 通过 <Link> 客户端切换语言时不会触发完整 document 请求，next-intl 服务端不会主动写 Cookie；
+// 因此在前端同步写入 NEXT_LOCALE，保证用户手动切换后再次访问根路径 / 时优先记住本次选择。
+function saveLocaleCookie(locale: string) {
+  try {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${localeCookieName}=${locale}; Path=/; Max-Age=${localeCookieMaxAge}; SameSite=Lax${secure}`;
+  } catch {
+    // 浏览器禁用 Cookie 时不影响本次页面切换。
+  }
+}
 
 // 两种语言的标题、段落高度不同，优先保留当前栏目相对视口的位置。
 function rememberPosition(destination: string) {
@@ -20,8 +32,8 @@ function rememberPosition(destination: string) {
   }
 }
 
-export default function LanguageLink({href, home, label, lang}: {
-  href: string; home: boolean; label: string; lang: string;
+export default function LanguageLink({href, home, label, lang, locale}: {
+  href: string; home: boolean; label: string; lang: string; locale: string;
 }) {
   // 语言切换只带上首页对话编号，避免把其他页面的参数传给目标地址。
   const chat = useSearchParams().get('chat');
@@ -42,7 +54,10 @@ export default function LanguageLink({href, home, label, lang}: {
   }, [home, href]);
 
   return <Link className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm text-brand-accent hover:bg-brand-soft max-[760px]:text-xs max-[365px]:px-1"
-    href={destination} lang={lang} scroll={false} onNavigate={() => {if (home) rememberPosition(href);}}>
+    href={destination} lang={lang} scroll={false} onNavigate={() => {
+      saveLocaleCookie(locale);
+      if (home) rememberPosition(href);
+    }}>
     <Globe size={16} aria-hidden="true" className="max-[760px]:hidden"/>
     {label}
   </Link>;

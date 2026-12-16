@@ -39,7 +39,7 @@ export default function SiteHeader({locale, page, messages}: {
       <div className="ml-auto flex items-center gap-1 max-[760px]:col-start-2 max-[760px]:row-start-1 max-[365px]:gap-0">
         <ThemeToggle locale={locale}/>
         <LanguageLink home={page === 'home'} href={'/' + other + pagePath}
-          lang={other === 'zh' ? 'zh-CN' : 'en'} label={common.language}/>
+          lang={other === 'zh' ? 'zh-CN' : 'en'} locale={other} label={common.language}/>
       </div>
       <div className="min-w-0 max-[760px]:col-span-2 max-[760px]:col-start-2 max-[760px]:row-start-2 max-[760px]:justify-self-end">
         <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}

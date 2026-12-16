@@ -38,4 +38,13 @@ export function proxy(request: NextRequest) {
 }
 
 // matcher 必须为静态字面量，供 Next.js 构建时分析。
-export const config = {matcher: ['/', '/zh', '/en', '/api/v1/:path*']};
+// 1. /api/v1/:path*：执行同源与上游协议校验（protectApiOrigin）；
+// 2. 页面路由（包含 /、无语言前缀路径以及 /zh、/en 及其子路径）：交由 localeMiddleware
+//    根据 Cookie / Accept-Language 自动跳转到对应语言前缀，并同步语言 Cookie；
+//    同时排除内部资源、本地 API（/api/*）、后端文档/健康检查代理及带扩展名的静态文件。
+export const config = {
+  matcher: [
+    '/api/v1/:path*',
+    '/((?!api(?:/|$)|_next(?:/|$)|_vercel(?:/|$)|docs(?:/|$)|health$|.*\\..*).*)',
+  ],
+};
