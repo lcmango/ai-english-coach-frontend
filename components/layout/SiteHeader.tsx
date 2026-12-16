@@ -9,7 +9,7 @@ import {brandStyles} from './brandStyles';
 
 export default function SiteHeader({locale, page, messages}: {
   locale: string;
-  page: 'home' | 'login' | 'account' | 'trial' | 'bookings';
+  page: 'home' | 'login' | 'account' | 'trial' | 'bookings' | 'textbooks';
   messages: Pick<AppMessages, 'common' | 'home' | 'trial' | 'account'>;
 }) {
   const {common, home, trial, account} = messages;
@@ -39,11 +39,12 @@ export default function SiteHeader({locale, page, messages}: {
       </div>
       <div className="min-w-0 max-[760px]:col-span-2 max-[760px]:col-start-2 max-[760px]:row-start-2 max-[760px]:justify-self-end">
         <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
+          libraryLabel={trial.textbook.library} libraryHref={homeHref + '/textbooks'} libraryCurrent={page === 'textbooks'}
           copy={account} bookingsLabel={trial.myBookings} tutorBookingsLabel={trial.tutorSchedule} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
-          current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' ? homeHref : undefined}/>
+          current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' || page === 'textbooks' ? homeHref : undefined}/>
       </div>
       <div className="shrink-0 border-s border-brand-line ps-3 empty:hidden max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
-        <TrialEntry className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-brand-action px-3.5 text-sm font-bold text-brand-on-action hover:bg-brand-action-hover aria-[current=page]:bg-brand-action-hover max-[760px]:px-2 max-[760px]:text-xs max-[365px]:text-[11px]"
+        <TrialEntry className={brandStyles.compactAction}
           locale={locale} copy={trial} loginLabel={account.login} current={page === 'trial'} headerPage={page}/>
       </div>
     </div>

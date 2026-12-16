@@ -3,19 +3,22 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {CalendarDays, ChevronDown, LogOut, Settings2} from 'lucide-react';
+import {BookOpen, CalendarDays, ChevronDown, LogOut, Settings2} from 'lucide-react';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {useAccountSession} from './AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import AccountAvatar from './AccountAvatar';
 
-export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
+export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, libraryHref, libraryLabel, libraryCurrent, bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
   href: string;
   copy: AccountMessages;
   loginHref: string;
   loginCurrent: boolean;
   current: boolean;
   signOutHref?: string;
+  libraryHref: string;
+  libraryLabel: string;
+  libraryCurrent: boolean;
   bookingsLabel: string;
   tutorBookingsLabel: string;
   bookingsHref: string;
@@ -63,9 +66,12 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
       <span className="max-w-28 truncate text-sm max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
       <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-xl border-border p-1.5">
+    <DropdownMenuContent align="end" sideOffset={8} className="min-w-36 rounded-xl border-border p-1.5">
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={href} aria-current={current ? 'page' : undefined}><Settings2 aria-hidden="true"/>{copy.myAccount}</Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
+        <Link href={libraryHref} aria-current={libraryCurrent ? 'page' : undefined}><BookOpen aria-hidden="true"/>{libraryLabel}</Link>
       </DropdownMenuItem>
       <DropdownMenuItem asChild className="cursor-pointer px-3 py-2">
         <Link href={bookingsHref} aria-current={bookingsCurrent ? 'page' : undefined}><CalendarDays aria-hidden="true"/>{user.is_tutor ? tutorBookingsLabel : bookingsLabel}</Link>

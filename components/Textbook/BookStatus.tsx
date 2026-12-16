@@ -3,14 +3,19 @@ import type {useTextbook} from '@/stores/useTextbook';
 
 // 三处共用状态展示。查询失败只刷新已有任务，生成失败才允许调用方重新提交。
 export default function BookStatus({book, copy}: {
-  book: ReturnType<typeof useTextbook>; copy: TrialMessages['textbook'];
+  book: Pick<ReturnType<typeof useTextbook>, 'job' | 'busy' | 'checking' | 'error'> & {refresh: () => void};
+  copy: TrialMessages['textbook'];
 }) {
   const {job, busy, error} = book;
   if (error) return <p role="alert" className="text-sm">{copy.error}
     {error !== 'submit' && <button type="button" className="ms-2 font-semibold text-brand-accent underline"
       onClick={book.refresh}>{copy.refresh}</button>}
   </p>;
-  if (busy) return <p role="status" className="text-sm text-brand-muted">{book.checking ? copy.checking : copy.running + '…'}</p>;
+  if (book.checking) return <div role="status" className="flex min-h-10 w-full items-center gap-2">
+    <span className="sr-only">{copy.checking}</span>
+    <span aria-hidden="true" className="h-3 w-28 rounded-full bg-brand-selected motion-safe:animate-pulse"/>
+  </div>;
+  if (busy) return <p role="status" className="text-sm text-brand-muted">{copy.running + '…'}</p>;
   if (!job) return null;
   if (job.status === 'failed') return <p role="alert">{copy.failed}</p>;
   if (job.status === 'succeeded') {
