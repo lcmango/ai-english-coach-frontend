@@ -29,57 +29,32 @@ export async function importLegacyBooks(owner: string, signal: AbortSignal) {
   return {complete, imported};
 }
 
-import type {SavedOptions} from '@/lib/textbook';
+// 仅试听流程跨页面恢复，沿用原键名，避免打断尚未完成的预约。
+type CurrentBook = {id: string};
+const currentKey = (owner: string) => 'current-textbook:trial:' + owner;
 
-type Entry = {id: string; title: string};
-const storageKey = (user: string) => 'textbooks:' + user;
-
-// 上游只支持按会话查询。按账号保留本机索引，不保存对话正文或公开下载链接。
-export function readEntries(user: string): Entry[] {
+export function readCurrentBook(owner: string): CurrentBook | undefined {
   try {
-    const entries = JSON.parse(localStorage.getItem(storageKey(user)) ?? '[]');
-    return Array.isArray(entries) ? entries.filter(item => typeof item?.id === 'string' && typeof item.title === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-export function rememberBook(user: string, entry: Entry) {
-  const entries = readEntries(user).filter(item => item.id !== entry.id);
-  try {
-    localStorage.setItem(storageKey(user), JSON.stringify([entry, ...entries]));
-  } catch {
-    // 禁用本地存储时仍可在当前页面完成下载。
-  }
-}
-
-// 首页表单、对话和试听各自记住最近一次提交。只保存会话编号和下拉键，正文、进度、下载地址从服务端恢复。
-export type BookSource = 'home' | 'trial' | 'chat';
-type CurrentBook = {id: string; audienceKey?: string; levelKey?: string; options?: SavedOptions};
-const currentKey = (owner: string, source: BookSource) => 'current-textbook:' + source + ':' + owner;
-
-export function readCurrentBook(owner: string, source: BookSource): CurrentBook | undefined {
-  try {
-    const value = JSON.parse(localStorage.getItem(currentKey(owner, source)) ?? 'null');
+    const value = JSON.parse(localStorage.getItem(currentKey(owner)) ?? 'null');
     if (typeof value?.id === 'string' && /^[\w-]{1,128}$/.test(value.id)) return value;
   } catch {
     // 浏览器禁止存储时仍允许用户在本页提交、查看进度和下载。
   }
 }
 
-export function saveCurrentBook(owner: string, source: BookSource, book: CurrentBook) {
+export function saveCurrentBook(owner: string, book: CurrentBook) {
   try {
-    localStorage.setItem(currentKey(owner, source), JSON.stringify(book));
+    localStorage.setItem(currentKey(owner), JSON.stringify(book));
   } catch {
     // 存储失败不能导致已提交的付费任务被误判为失败。
   }
 }
 
-export function forgetCurrentBook(owner: string, source: BookSource, id: string) {
+export function forgetCurrentBook(owner: string, id: string) {
   try {
     // 另一标签页可能刚刚提交了新任务，旧页只能清除自己正在展示的记录。
-    if (readCurrentBook(owner, source)?.id === id) localStorage.removeItem(currentKey(owner, source));
+    if (readCurrentBook(owner)?.id === id) localStorage.removeItem(currentKey(owner));
   } catch {
-    // 只影响下次自动恢复，个人中心的历史索引独立保留。
+    // 只影响下次自动恢复，书架记录独立保存在后端。
   }
 }

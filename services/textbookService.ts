@@ -1,5 +1,5 @@
 import apiClient from './api';
-import type {Job, Reply, BookInput, Plan, ChatHistory} from '@/types/textbook';
+import type {ChatHistory, Job, Reply, BookInput, Plan} from '@/types/textbook';
 
 async function request(body: object, signal?: AbortSignal) {
   const response = await fetch('/api/textbook', {
@@ -30,18 +30,23 @@ export function importBook(id: string, signal?: AbortSignal) {
   return apiClient.post<Job | null>('/textbooks/import', {session_id: id}, {signal});
 }
 
-export async function restoreSession(id: string, history = false): Promise<Pick<Plan, 'requirements'> & {
-  job: Job | null; history?: Omit<ChatHistory, 'requirements'>;
-}> {
-  return (await request({action: 'restore', id, history})).json();
+// 试听只取需求，首页聊天额外取历史消息。两者都只查询已有任务，恢复时绝不提交生成。
+export function restoreSession(id: string): Promise<Pick<Plan, 'requirements'> & {job: Job | null}>;
+export function restoreSession(id: string, history: 'history', signal: AbortSignal): Promise<ChatHistory & {job: Job | null}>;
+export async function restoreSession(id: string, action = 'restore', signal?: AbortSignal) {
+  const [session, page] = await Promise.all([
+    request({action, id}, signal).then(response => response.json()),
+    apiClient.get<BookPage>('/textbooks?page_size=1&session_id=' + encodeURIComponent(id), {signal}),
+  ]);
+  return {...session, job: page.items[0] ?? null};
 }
 
-export async function generate(id: string, mode?: BookInput['options']['mode']): Promise<Job> {
-  return (await request({action: 'generate', id, mode})).json();
+export function generate(id: string, mode?: BookInput['mode']) {
+  return apiClient.post<Job>('/textbooks', {session_id: id, mode});
 }
 
-export async function poll(id: string, jobId: string, signal: AbortSignal): Promise<Job> {
-  return (await request({action: 'poll', id, jobId}, signal)).json();
+export function poll(jobId: string, signal?: AbortSignal) {
+  return apiClient.get<Job>('/textbooks/' + encodeURIComponent(jobId), {signal});
 }
 
 // 网络分块可能截断汉字或事件。保留最后一个不完整事件，只有 done 表示本轮已保存。

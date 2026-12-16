@@ -15,8 +15,8 @@ export type Requirements = {
 };
 
 export type BookInput = {
-  audienceKey: string; levelKey: string; requirements: Requirements;
-  options: Pick<BookSettings, 'language' | 'style' | 'figures' | 'mode'>;
+  requirements: Requirements;
+  mode: RenderMode;
 };
 
 export type Plan = {
@@ -24,11 +24,10 @@ export type Plan = {
   estimate?: {pages: number; generation_minutes: number} | null;
 };
 export type Reply = Plan & {session_id: string; reply: string; ready: boolean; confirmed: boolean};
-export type ChatMessage = {role: 'user' | 'assistant'; content: string};
-export type ChatHistory = Pick<Plan, 'requirements'> & {
-  status: 'collecting' | 'ready'; messages: ChatMessage[];
+export type ChatHistory = Plan & {
+  messages: {role: 'user' | 'assistant'; content: string}[];
 };
-export type Session = ChatHistory & {user_id: string};
+export type Session = ChatHistory & {user_id: string | null; status: 'collecting' | 'ready'};
 export type Job = {
   id: string; session_id: string; status: 'pending' | 'running' | 'failed' | 'succeeded';
   pages?: number | null; mode?: RenderMode; progress: number; stage: string; title: string | null; download_url: string | null;

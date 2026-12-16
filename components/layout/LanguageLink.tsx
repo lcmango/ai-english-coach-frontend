@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
 import {Globe} from 'lucide-react';
 import {useLayoutEffect} from 'react';
 
@@ -22,6 +23,10 @@ function rememberPosition(destination: string) {
 export default function LanguageLink({href, home, label, lang}: {
   href: string; home: boolean; label: string; lang: string;
 }) {
+  // 语言切换只带上首页对话编号，避免把其他页面的参数传给目标地址。
+  const chat = useSearchParams().get('chat');
+  const destination = home && chat ? href + '?chat=' + encodeURIComponent(chat) + '#materials' : href;
+
   useLayoutEffect(() => {
     if (!home) return;
     try {
@@ -37,7 +42,7 @@ export default function LanguageLink({href, home, label, lang}: {
   }, [home, href]);
 
   return <Link className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm text-brand-accent hover:bg-brand-soft max-[760px]:text-xs max-[365px]:px-1"
-    href={href} lang={lang} scroll={false} onNavigate={() => {if (home) rememberPosition(href);}}>
+    href={destination} lang={lang} scroll={false} onNavigate={() => {if (home) rememberPosition(href);}}>
     <Globe size={16} aria-hidden="true" className="max-[760px]:hidden"/>
     {label}
   </Link>;

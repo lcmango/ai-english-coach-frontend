@@ -1,10 +1,11 @@
 'use client';
 
-import {useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent} from 'react';
+import {useEffect, useId, useRef, useState, type FormEvent} from 'react';
 import Link from 'next/link';
 import LessonSettings, {splitItems, type SettingsTab} from './LessonSettings';
 import {defaultSettings, validSchedule} from '@/lib/textbook';
 import {Tabs} from 'radix-ui';
+import {useMaterialsEntry} from './useMaterialsEntry';
 import LessonChat from './LessonChat';
 import {ArrowRight, FileText, MessageCircleMore, SlidersHorizontal} from 'lucide-react';
 import {useAccountSession} from '@/components/Account/AccountSession';
@@ -30,18 +31,8 @@ export default function LessonDemo({copy, locale, trial, account}: {
   const {phase, user} = useAccountSession();
   const id = useId();
   const [mode, setMode] = useState('chat');
-  // 选中的入口只属于当前标签页，切换语言时沿用同一个键。
-  useLayoutEffect(() => {
-    try {
-      if (sessionStorage.getItem('lesson-mode') === 'form') setMode('form');
-    } catch { /* 存储不可用时沿用默认入口。 */ }
-  }, []);
-  function selectMode(value: string) {
-    setMode(value);
-    try { sessionStorage.setItem('lesson-mode', value); } catch { /* 仍可在页面内切换。 */ }
-  }
   const book = useTextbook({owner: user?.id, source: 'home'});
-  const locked = book.busy || book.running || book.error === 'restore';
+  const locked = book.busy || book.running;
   const t = copy.advanced;
   const defaults = defaultSettings(locale);
   const [settings, setSettings] = useState(defaults);
@@ -51,7 +42,17 @@ export default function LessonDemo({copy, locale, trial, account}: {
   const submitButton = useRef<HTMLButtonElement>(null);
   const [errors, setErrors] = useState<Field[]>([]);
 
-  // 下拉键与语言无关。恢复时按当前语言显示选项，保留用户原本输入的目标和主题。
+  // 导航进入默认打开 AI 对话。只清理已入库的任务，不丢弃未提交的表单草稿。
+  useMaterialsEntry(() => {
+    setMode('chat');
+    if (book.job && !book.busy && book.job.status !== 'failed') {
+      book.reset();
+      setDraft(emptyDraft);
+      setSettings(defaults);
+    }
+  });
+
+  // 访客登录后继续提交，切换账号时清空上一位用户的输入。
   const previousUser = useRef(user?.id);
   useEffect(() => {
     if (previousUser.current && previousUser.current !== user?.id) {
@@ -62,14 +63,6 @@ export default function LessonDemo({copy, locale, trial, account}: {
     }
     previousUser.current = user?.id;
   }, [user?.id, locale]);
-  useEffect(() => {
-    if (book.fields) {
-      const {settings, ...saved} = book.fields;
-      setDraft(saved);
-      setSettings(settings);
-    }
-  }, [book.fields]);
-
   function changeSettings(next: BookSettings) {
     if (locked) return;
     if (book.job || book.error) book.reset();
@@ -78,7 +71,7 @@ export default function LessonDemo({copy, locale, trial, account}: {
   }
 
   function edit(field: Field, value: string) {
-    // 修改需求意味着开始新教材，原教材仍可从个人中心下载。
+    // 修改需求意味着开始新教材，原教材仍可从「我的教材」下载。
     if (locked) return;
     if (book.job || book.error) book.reset();
     const key = field === 'audience' || field === 'level' ? field + 'Key' : field;
@@ -86,7 +79,7 @@ export default function LessonDemo({copy, locale, trial, account}: {
     setErrors(current => current.filter(error => error !== field));
   }
 
-  // 用受控表单的值校验，避免恢复时下拉框的隐藏输入尚未同步。
+  // 用受控表单的值校验，避免下拉框的隐藏输入尚未同步。
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked) return;
@@ -110,13 +103,13 @@ export default function LessonDemo({copy, locale, trial, account}: {
       return;
     }
 
-    // 选项键只用于恢复。提交给模型的是明确的教学指令，教材语言独立于界面语言。
+    // 提交给模型的是明确的教学指令，教材语言独立于界面语言。
     const pendingPoint = new FormData(event.currentTarget).get('pendingPoint');
     const keyPoints = [...new Set([...settings.points, ...splitItems(String(pendingPoint ?? ''))])];
     // 若失败后补填了知识点，创建新会话，避免重试时复用旧需求。
     if (book.error === 'submit' && keyPoints.length !== settings.points.length) book.reset();
     const fields: BookInput = {
-      audienceKey: draft.audienceKey, levelKey: draft.levelKey, options: {language, style, figures, mode},
+      mode,
       requirements: {
         audience: copy.audiences[draft.audienceKey as keyof Copy['audiences']],
         level: copy.levels[draft.levelKey as keyof Copy['levels']],
@@ -166,7 +159,7 @@ export default function LessonDemo({copy, locale, trial, account}: {
       <h2 id="materials-title" className="text-balance text-[clamp(28px,3.4vw,44px)] font-bold leading-tight tracking-tight">{copy.title}</h2>
     </div>
     {/* 两个入口分别保存草稿，切换时不卸载正在收取流式回复的对话。 */}
-    <Tabs.Root value={mode} onValueChange={selectMode} className="grid min-w-0 gap-6">
+    <Tabs.Root value={mode} onValueChange={setMode} className="grid min-w-0 gap-6">
       <Tabs.List aria-labelledby="materials-title" className="mx-auto flex max-w-full rounded-xl border border-brand-line bg-brand-panel p-1 shadow-sm">
         {(['chat', 'form'] as const).map(mode => {
           const Icon = mode === 'chat' ? MessageCircleMore : SlidersHorizontal;
@@ -199,13 +192,10 @@ export default function LessonDemo({copy, locale, trial, account}: {
             <h3 className="text-xl font-semibold wrap-anywhere">{book.job?.title || draft.topic || copy.title}</h3>
             {!book.checking && !book.error && <p className="text-sm leading-6 text-brand-muted">{summary}</p>}
             {book.job?.status === 'succeeded' && <p role="status" className="font-semibold">{t.ready}</p>}
-            <BookStatus book={book} copy={trial.textbook}/>
+            <div className="grid justify-items-start"><BookStatus book={book} copy={trial.textbook}/></div>
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-brand-accent">
               {book.job?.status === 'succeeded' && <button type="button" className="hover:underline" onClick={book.reset}>{t.revise}</button>}
-              {book.error === 'restore' && <button type="button" onClick={() => {
-                book.reset(); setDraft(emptyDraft); setSettings(defaults);
-              }}>{trial.textbook.new}</button>}
-              <Link href={'/' + locale + '/account'} className="inline-flex items-center gap-1 hover:underline">{t.library}<ArrowRight size={15}/></Link>
+              <Link href={'/' + locale + '/textbooks'} className="inline-flex items-center gap-1 hover:underline">{t.library}<ArrowRight size={15}/></Link>
             </div>
           </> : <>
             <div className="grid items-start gap-4 sm:grid-cols-2">

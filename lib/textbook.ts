@@ -1,4 +1,4 @@
-import type {BookSettings, Requirements} from '@/types/textbook';
+import type {BookSettings} from '@/types/textbook';
 
 // 课时和页数在编辑时保留空字符串，避免用户清空数字后立即被填回默认值。
 export function defaultSettings(locale: string): BookSettings {
@@ -6,22 +6,6 @@ export function defaultSettings(locale: string): BookSettings {
     chapters: 1, minutes: '40', pages: '', language: locale === 'en' ? 'en' : 'zh',
     style: 'scenario', customStyle: '', figures: 'auto', customFigures: '',
     exercises: true, points: [], proficiency: '', purpose: '', notes: '', mode: 'html',
-  };
-}
-
-// 服务端返回自然语言，选项键用于跨语言恢复。自定义说明只从已验证归属的会话回填。
-export type SavedOptions = Pick<BookSettings, 'language' | 'style' | 'figures' | 'mode'>;
-
-export function restoreSettings(data: Requirements, keys?: SavedOptions): BookSettings {
-  const defaults = defaultSettings(data.language === 'English' ? 'en' : 'zh');
-  return {
-    ...defaults, ...keys,
-    chapters: data.chapter_count, minutes: String(data.lesson_minutes ?? 40),
-    pages: String(data.target_pages ?? ''), exercises: data.include_exercises ?? true,
-    customStyle: keys?.style === 'custom' ? data.style : '',
-    customFigures: keys?.figures === 'custom' ? data.figure_preference : '',
-    points: data.key_points ?? [], proficiency: data.proficiency ?? '',
-    purpose: data.purpose ?? '', notes: data.extra_notes ?? '',
   };
 }
 

@@ -1,12 +1,11 @@
 import {readInitialAccountSession} from '@/services/serverAccountSession';
 import {validSchedule} from '@/lib/textbook';
-import type {Job, Session} from '@/types/textbook';
-
 import zh from '@/i18n/locales/zh/home.json';
 import en from '@/i18n/locales/en/home.json';
+import type {Session} from '@/types/textbook';
 
-// 同一个会话可能跨语言。只移除前端实际附加的指令，保留用户自己输入的换行。
-const prefixes = [zh, en].map(copy => copy.lessonBuilder.advisor.instruction + '\n');
+// 历史消息含发送时的语言指令。只去掉已知的完整前缀，保留用户自己的多行内容。
+const instructions = [zh, en].map(home => home.lessonBuilder.advisor.instruction + '\n');
 
 export const maxDuration = 150;
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,128}$/.test(id);
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
   if (!base || !key) return fail(503);
   const input = await request.json().catch(() => null);
   if (!input) return fail(400);
-  const {action, id, content, jobId} = input;
+  const {action, id, content} = input;
 
   async function upstream(path: string, body?: object, method = 'POST') {
     const response = await fetch(new URL('/v1/' + path, base), {
@@ -74,34 +73,20 @@ export async function POST(request: Request) {
         'X-Accel-Buffering': 'no',
       }});
     }
-    if (action === 'poll' && validId(jobId)) {
-      const job: Job = await (await upstream('jobs/' + jobId)).json();
-      return job.session_id === id ? Response.json(job) : fail(403);
+    // 已在上方校验会话归属。仅返回对话需要的字段，收集中的部分需求不能用于确认。
+    if (action === 'history') {
+      const messages = session.messages
+        .filter(({role}) => role === 'user' || role === 'assistant')
+        .map(({role, content}) => {
+          const prefix = role === 'user' && instructions.find(value => content.startsWith(value));
+          return {role, content: prefix ? content.slice(prefix.length) : content};
+        });
+      return Response.json({messages, requirements: session.status === 'ready' ? session.requirements : null,
+        estimate: session.estimate}, {headers: {'Cache-Control': 'private, no-store'}});
     }
-    if (action !== 'restore' && action !== 'generate') return fail(400);
-    const jobsPath = path + '/textbooks';
-    const jobs: Job[] = await (await upstream(jobsPath)).json();
-    const job = jobs[0] ?? null;
-    // 只有对话入口需要历史。已验证会话归属，只返回可展示的角色和正文。
-    if (action === 'restore') {
-      const history = input.history === true ? {
-        status: session.status,
-        messages: session.messages.filter(item => item.role === 'user' || item.role === 'assistant')
-          .map(({role, content}) => {
-            const prefix = role === 'user' ? prefixes.find(value => content.startsWith(value)) : undefined;
-            return {role, content: prefix ? content.slice(prefix.length) : content};
-          }),
-      } : undefined;
-      return Response.json({job, requirements: session.requirements, history});
-    }
-    // 提交超时后再次点击时优先复用已有任务，只有失败才重新计费。
-    if (job && job.status !== 'failed') return Response.json(job);
-    if (session.status !== 'ready') return fail(409);
-    // 试听对话沿用服务端默认模式。首页显式选择排版或整页彩图，页数取已保存的需求。
-    const mode = input.mode;
-    if (mode !== undefined && mode !== 'html' && mode !== 'image_pages') return fail(422);
-    const target_pages = session.requirements?.target_pages ?? undefined;
-    return Response.json(await (await upstream(jobsPath, {mode, target_pages})).json());
+    // 试听恢复只需教学需求，不向浏览器返回历史消息。
+    if (action === 'restore') return Response.json({requirements: session.requirements});
+    return fail(400);
   } catch (error) {
     return error instanceof Response ? error : fail(502);
   }
