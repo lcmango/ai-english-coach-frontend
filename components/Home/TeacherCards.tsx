@@ -3,7 +3,7 @@ import type {CSSProperties, ReactNode} from 'react';
 import type {Tutor} from '@/types/trial';
 import {specialtyGoal, tutorSpecialties} from '@/components/Tutor/tutorSpecialties';
 
-type Props = {tutors: Tutor[]; specialties: string[]; active: number; introAudio?: ReactNode};
+type Props = {tutors: Tutor[]; specialties: string[]; active: number; introMedia?: ReactNode};
 
 const icons = [MessagesSquare, Mic, Headphones, BriefcaseBusiness, Globe, AudioLines];
 
@@ -24,7 +24,7 @@ function portraitBackground(value: string | null): CSSProperties & {'--portrait'
 }
 
 // 桌面最多展开五张：以当前老师为中心，只渲染前后各两位。
-export default function TeacherCards({tutors, specialties, active, introAudio}: Props) {
+export default function TeacherCards({tutors, specialties, active, introMedia}: Props) {
   const count = tutors.length;
   const center = Math.floor((count - 1) / 2);
   return <div className="teacher-stage">
@@ -42,7 +42,7 @@ export default function TeacherCards({tutors, specialties, active, introAudio}: 
           <div className="min-w-0 wrap-anywhere">
             <h3>{tutor.name}</h3>
             <p className="line-clamp-2">{tutorSpecialties(tutor, specialties)}</p>
-            {offset === 0 && introAudio}
+            {offset === 0 && introMedia}
           </div>
         </div>
       </div>;

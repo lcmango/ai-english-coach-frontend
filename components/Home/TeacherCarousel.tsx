@@ -5,10 +5,11 @@ import {useEffect, useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight} from 'lucide-react';
 import type {HomeMessages} from '@/i18n/messages';
 import TeacherCards from './TeacherCards';
+import LiamIntro, {type IntroCopy} from './LiamIntro';
 import TutorIntroAudio from './TutorIntroAudio';
 import {useTutors} from '@/stores/trialStore';
 
-type Copy = Pick<HomeMessages,
+type Copy = IntroCopy & Pick<HomeMessages,
   'teacherTitle' | 'teacherTagline' | 'teacherLoading' | 'teacherEmpty' |
   'teacherUnavailable' | 'teacherRetry' | 'teacherPositions' | 'previous' | 'next' | 'listenToTutor' | 'listenToTutorSample' | 'pauseTutorAudio' | 'tutorAudioUnavailable'>;
 
@@ -76,7 +77,9 @@ export default function TeacherCarousel({copy, specialties}: {copy: Copy; specia
         {count > 1 && <button className="round-button teacher-prev" type="button" aria-label={copy.previous} onClick={() => select(active - 1)}><ChevronLeft aria-hidden="true"/></button>}
         <div className="teacher-live" aria-live={rotating ? 'off' : 'polite'} aria-atomic="true">
           <TeacherCards tutors={tutors} specialties={specialties} active={active}
-            introAudio={<TutorIntroAudio key={tutor.id + ':' + (introAudio ?? '')}
+            introMedia={tutor.name.trim().split(/\s+/)[0].toLowerCase() === 'liam'
+              ? <LiamIntro copy={copy} onNext={count > 1 ? () => select(active + 1) : undefined} onPlay={() => setInteracted(true)}/>
+              : <TutorIntroAudio key={tutor.id + ':' + (introAudio ?? '')}
               src={introAudio || '/tutor-intro-demo.wav'} sample={!introAudio} copy={copy}
               onInteract={() => setInteracted(true)}/>}/>
         </div>
