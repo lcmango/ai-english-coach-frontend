@@ -1,3 +1,4 @@
+import apiClient from './api';
 import type {Job, Reply, BookInput, Plan, ChatHistory} from '@/types/textbook';
 
 async function request(body: object, signal?: AbortSignal) {
@@ -15,6 +16,18 @@ export async function createSession(signal?: AbortSignal): Promise<{id: string}>
 // 需求写入和生成分开执行。写入失败时不得提交付费任务。
 export async function saveRequirements(id: string, fields: BookInput) {
   await request({action: 'requirements', id, fields: fields.requirements});
+}
+
+export type BookPage = {items: Job[]; total: number};
+
+export function listBooks(page: number, size: number, query: string, signal: AbortSignal) {
+  const params = new URLSearchParams({page: String(page), page_size: String(size)});
+  if (query) params.set('q', query);
+  return apiClient.get<BookPage>('/textbooks?' + params, {signal});
+}
+
+export function importBook(id: string, signal?: AbortSignal) {
+  return apiClient.post<Job | null>('/textbooks/import', {session_id: id}, {signal});
 }
 
 export async function restoreSession(id: string, history = false): Promise<Pick<Plan, 'requirements'> & {
