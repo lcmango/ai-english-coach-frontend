@@ -5,7 +5,7 @@ WORKDIR /app
 # Next.js 构建时固化代理地址，服务端运行时也需要相同配置。
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_BACKEND_URL=http://popcorn-backend:8000 \
-    NEXT_PUBLIC_SITE_URL=http://54.169.206.198
+    NEXT_PUBLIC_SITE_URL=https://popcornai.im
 
 FROM base AS builder
 # 先安装锁文件指定的依赖，源码变化时复用依赖层。
@@ -21,7 +21,7 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 USER node
-# 部署脚本将宿主机 80 端口映射到此端口。
+# 宿主机 Nginx 负责 HTTPS，只在回环地址发布前端端口。
 EXPOSE 3000
 # 直接检查中文首页，避开根路径重定向。
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \

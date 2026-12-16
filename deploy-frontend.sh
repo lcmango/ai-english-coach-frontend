@@ -85,7 +85,7 @@ create_frontend() {
     docker network create "$network" >/dev/null || docker network inspect "$network" >/dev/null
   fi
   # 先记录容器 ID，端口冲突导致启动失败时仍可精确清理。
-  candidate=$(docker create --name "$name" --restart unless-stopped --network "$network" -p 80:3000 "$image")
+  candidate=$(docker create --name "$name" --restart unless-stopped --network "$network" -p 127.0.0.1:3000:3000 "$image")
   docker start "$candidate"
 }
 
@@ -112,7 +112,7 @@ deploy() {
   # 新服务已可用，清理旧容器失败时仍保留新服务。
   rollback=0
   if [[ -n "$old_id" ]]; then step 删除旧容器 docker rm "$old_id"; fi
-  log "前端已就绪：http://54.169.206.198"
+  log "前端已就绪：https://popcornai.im"
 }
 
 usage() {
