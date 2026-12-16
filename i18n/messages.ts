@@ -1,3 +1,4 @@
+import type listening from './locales/en/listening.json';
 import type common from './locales/en/common.json';
 import type home from './locales/en/home.json';
 import type account from './locales/en/account.json';
@@ -7,7 +8,8 @@ import type trial from './locales/en/trial.json';
 export type HomeMessages = typeof home;
 export type TrialMessages = typeof trial;
 export type AccountMessages = typeof account;
-export type AppMessages = {common: typeof common; home: HomeMessages; trial: TrialMessages; account: AccountMessages};
+export type ListeningMessages = typeof listening;
+export type AppMessages = {listening: ListeningMessages; common: typeof common; home: HomeMessages; trial: TrialMessages; account: AccountMessages};
 
 // 显式列出语言入口，构建时可解析文件，请求时只加载当前语言。
 export const loadMessages = {

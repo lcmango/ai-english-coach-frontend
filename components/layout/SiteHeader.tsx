@@ -9,8 +9,8 @@ import {brandStyles} from './brandStyles';
 
 export default function SiteHeader({locale, page, messages}: {
   locale: string;
-  page: 'home' | 'login' | 'account' | 'trial' | 'bookings' | 'textbooks';
-  messages: Pick<AppMessages, 'common' | 'home' | 'trial' | 'account'>;
+  page: 'home' | 'login' | 'account' | 'trial' | 'bookings' | 'textbooks' | 'listenings';
+  messages: AppMessages;
 }) {
   const {common, home, trial, account} = messages;
   const homeHref = '/' + locale;
@@ -25,10 +25,14 @@ export default function SiteHeader({locale, page, messages}: {
         <span>{common.brand}</span>
       </Link>
       {/* 内页的栏目链接回到首页对应位置，切换语言则保留当前页面。 */}
-      <nav className="ml-[clamp(8px,2vw,42px)] flex flex-1 items-center gap-[clamp(14px,2.4vw,42px)] whitespace-nowrap text-[15px] text-brand-muted [&_a:hover]:text-brand-accent max-[760px]:text-xs max-[760px]:col-start-1 max-[760px]:row-start-2 max-[760px]:ml-0 max-[365px]:gap-2 max-[365px]:text-[11px]">
+      <nav className="ml-[clamp(8px,2vw,42px)] flex flex-1 items-center gap-[clamp(14px,2.4vw,42px)] whitespace-nowrap text-[15px] text-brand-muted [&_a:hover]:text-brand-accent max-[760px]:text-xs max-[760px]:col-start-1 max-[760px]:row-start-2 max-[760px]:ml-0 max-[420px]:gap-2 max-[365px]:text-[11px]">
         {page !== 'bookings' && <>
           <Link href={sectionHref + '#materials'}>{home.materials}</Link>
           <Link href={sectionHref + '#teachers'}>{home.teachers}</Link>
+          <Link href={homeHref + '/listenings'} aria-current={page === 'listenings' ? 'page' : undefined}
+            className="aria-[current=page]:font-semibold aria-[current=page]:text-brand-accent">
+            {messages.listening.title}
+          </Link>
         </>}
       </nav>
       {/* 主题和语言共用轻量入口。窄屏把它们和试听放在第一行，账户与栏目放在第二行。 */}
@@ -41,7 +45,7 @@ export default function SiteHeader({locale, page, messages}: {
         <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
           libraryLabel={trial.textbook.library} libraryHref={homeHref + '/textbooks'} libraryCurrent={page === 'textbooks'}
           copy={account} bookingsLabel={trial.myBookings} tutorBookingsLabel={trial.tutorSchedule} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
-          current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' || page === 'textbooks' ? homeHref : undefined}/>
+          current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' || page === 'textbooks' || page === 'listenings' ? homeHref : undefined}/>
       </div>
       <div className="shrink-0 border-s border-brand-line ps-3 empty:hidden max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
         <TrialEntry className={brandStyles.compactAction}

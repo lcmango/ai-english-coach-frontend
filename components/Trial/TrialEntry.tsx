@@ -11,7 +11,7 @@ export default function TrialEntry({locale, copy, loginLabel, className, current
   copy: Pick<TrialCopy, 'entry' | 'myBookings' | 'tutorSchedule' | 'loading' | 'refreshQuota'>;
   loginLabel: string;
   className?: string; current?: boolean; children?: ReactNode;
-  headerPage?: 'home' | 'login' | 'account' | 'trial' | 'bookings' | 'textbooks';
+  headerPage?: 'home' | 'login' | 'account' | 'trial' | 'bookings' | 'textbooks' | 'listenings';
 }) {
   const {phase, user, retrySession} = useAccountSession();
   const {result, retry} = useTrialQuota();

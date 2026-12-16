@@ -9,7 +9,8 @@ import {useAccountSession} from './AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import AccountAvatar from './AccountAvatar';
 
-export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, libraryHref, libraryLabel, libraryCurrent, bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
+export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, libraryHref, libraryLabel, libraryCurrent,
+  bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
   href: string;
   copy: AccountMessages;
   loginHref: string;
@@ -63,7 +64,7 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
   return <DropdownMenu onOpenChange={open => {if (open) setError(false);}}>
     <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-lg py-1 pl-1 pr-2 hover:bg-brand-soft hover:text-brand-accent focus:outline-none">
       <AccountAvatar username={user.username}/>
-      <span className="max-w-28 truncate text-sm max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
+      <span className="max-w-28 truncate text-sm max-[420px]:sr-only max-[720.01px]:max-w-[76px] max-[720.01px]:text-xs">{username}</span>
       <ChevronDown size={15} aria-hidden="true" className="shrink-0"/>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" sideOffset={8} className="min-w-36 rounded-xl border-border p-1.5">
