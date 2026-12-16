@@ -1,5 +1,8 @@
 'use client';
 
+import Markdown from 'react-markdown';
+import BookStatus from '@/components/Textbook/BookStatus';
+import {useTrialAdvisor} from '@/stores/useTrialAdvisor';
 import {trialStyles} from './trialStyles';
 import {Fragment, useEffect, useRef, useState} from 'react';
 import Link from 'next/link';
@@ -41,6 +44,12 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const {user, phase, retrySession} = useAccountSession();
   const {result: quota, retry: refreshQuota} = useTrialQuota();
   const canBook = phase === 'ready' && (!user || (quota.phase === 'ready' && quota.data.remaining > 0));
+  const advisor = useTrialAdvisor(copy.textbook.instruction, user?.id);
+  const {book, reply, busy} = advisor;
+  const plan = reply ? (reply.ready ? reply.requirements : null) : book.restored?.requirements;
+  const planId = reply?.session_id ?? book.restored?.id;
+  const [pending, setPending] = useState<string>();
+  const [failed, setFailed] = useState<string>();
   const [needs, setNeeds] = useState<TrialDraft>(emptyNeeds);
   const [history, setHistory] = useState<Exchange[]>([]);
   const [teacherChoice, setTeacherChoice] = useState<string | null>(null);
@@ -54,7 +63,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const bookingsButton = useRef<HTMLButtonElement>(null);
   const bookingsPanel = useRef<HTMLDivElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
-  const latestReply = useRef<HTMLParagraphElement>(null);
+  const latestReply = useRef<HTMLDivElement>(null);
   const followMessage = useRef(true);
   const recommendations = useRef<HTMLDivElement>(null);
   const {audience, level, goal} = needs;
@@ -79,7 +88,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     if (!followMessage.current) return;
     if (ready) latestReply.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});
     else area.scrollTop = area.scrollHeight;
-  }, [history, ready, scheduling, booking]);
+  }, [history, ready, scheduling, booking, reply]);
 
   useEffect(() => {
     // 正在跟随对话时，把展开的试听示例或大纲带入聊天视野。
@@ -121,12 +130,16 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     setShowLatest(false);
   }
   function answer(update: Partial<TrialDraft>, text: string) {
-    append(text, '', ready ? undefined : prompt);
+    // 快捷选项仍可独立完成预约。收齐三项后一次性发给顾问，避免每次点选都等待模型。
+    if (update.goal !== undefined && user && !book.running) void consult(text, user.id, {...needs, ...update});
+    else append(text, '', ready ? undefined : prompt);
     setNeeds(current => ({...current, ...update}));
     setTeacherChoice(null);
     setView(null);
   }
   function restart() {
+    advisor.reset();
+    setFailed(undefined);
     setNeeds(emptyNeeds);
     setTeacherChoice(null);
     setHistory([]);
@@ -151,23 +164,54 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     append(text, [copy.compareIntro, ...tutors.map(tutor => [tutor.name, tutorSpecialties(tutor, copy.goals), tutor.bio].filter(Boolean).join(' · '))].join('\n'));
   }
 
-  // 聊天仅解析学习需求和原有快捷指令。推荐和预约均使用已发布的真实老师。
+  // 预约接口要求固定枚举。自由文本及模型返回的需求只补充能识别的字段，
+  // 无法映射的项继续由用户通过原有选项确认，不猜测外教类别。
+  async function consult(text: string, owner: string, selected = needs) {
+    if (busy || book.running) return;
+    setFailed(undefined);
+    setView(null);
+    append(text, copy.textbook.pending);
+    const index = history.length;
+    const show = (advisor: string) => setHistory(current => current.map((item, i) =>
+      i === index ? {...item, advisor} : item));
+    const context = [
+      selected.audience && copy.audiences[selected.audience === 'child' ? 0 : 1],
+      selected.level !== null && copy.levels[selected.level],
+      selected.goal !== null && copy.goals[selected.goal] !== text && copy.goals[selected.goal],
+    ].filter(Boolean).join(' · ');
+    try {
+      const result = await advisor.ask(owner, [context, text].filter(Boolean).join('\n'), show);
+      const update = parseNeeds(text);
+      if (result) {
+        const inferred = parseNeeds([result.audience, result.level, ...result.goals, result.topic].join(' '));
+        for (const key of ['audience', 'level', 'goal'] as const) {
+          if (selected[key] === null && update[key] === undefined && inferred[key] !== undefined) Object.assign(update, {[key]: inferred[key]});
+        }
+      }
+      setNeeds(current => ({...current, ...update}));
+      setTeacherChoice(null);
+    } catch {
+      show(copy.textbook.error);
+      setFailed(text);
+    }
+  }
+
+  // 本地处理真实老师和排期指令，其余消息走教材顾问的流式接口。
   function send(text: string) {
     if (ready && tutors.length && /区别|对比|比较|difference|compare/i.test(text)) {compare(text); return;}
     if (/大纲|outline/i.test(text)) {append(text); setView('outline'); return;}
-    if (/试听示例|课堂|片段|sample|preview/i.test(text)) {append(text); setView('sample'); return;}
+    if (/试听示例|课堂片段|sample lesson|preview/i.test(text)) {append(text); setView('sample'); return;}
     const mentioned = tutors.find(tutor => text.toLowerCase().includes(tutor.name.toLowerCase()));
     const choice = mentioned ?? teacher;
-    if (ready && choice && /时间|预约|排期|book|schedule|time slot/i.test(text)) {
+    if (ready && choice && /可约时间|预约|排期|\bbook(?:ing)?\b|schedule|time slot/i.test(text)) {
       append(text); openSchedule(choice); return;
     }
     if (ready && choice && (mentioned || /为什么|为何|适合|why|recommend/i.test(text))) {
       append(text, [choice.name, tutorSpecialties(choice, copy.goals), choice.bio].filter(Boolean).join('\n'));
       return;
     }
-    const update = parseNeeds(text);
-    if (Object.keys(update).length) {answer(update, text); return;}
-    append(text, copy.help);
+    if (user) void consult(text, user.id);
+    else setPending(text);
   }
 
   // 直接访问旧链接也先检查额度。保留已打开的排期和成功回执，让它们处理各自的反馈。
@@ -199,14 +243,22 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const transcript = <div className="grid gap-2" role="log" aria-label={copy.advisor} aria-live="polite">
     {history.map((message, index) => <Fragment key={index}>
       {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
-      <p ref={!message.advisor && index === history.length - 1 ? latestReply : undefined}
-        className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</p>
-      {message.advisor && <p ref={index === history.length - 1 ? latestReply : undefined}
-        className={trialStyles.trialAdvisorBubble + ' trial-scroll-target'}>{message.advisor}</p>}
+      <div ref={!message.advisor && index === history.length - 1 ? latestReply : undefined}
+        className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</div>
+      {message.advisor && <div ref={index === history.length - 1 ? latestReply : undefined}
+        className={trialStyles.trialAdvisorBubble + ' trial-scroll-target [&_ol]:list-decimal [&_ul]:list-disc [&_li]:ms-5 [&_pre]:overflow-auto'}>
+        <Markdown skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>{message.advisor}</Markdown>
+      </div>}
     </Fragment>)}
   </div>;
 
   return <>
+    <AccountLoginDialog open={Boolean(pending)} onOpenChange={open => {if (!open) setPending(undefined);}}
+      title={copy.advisor} description={copy.textbook.login} closeLabel={copy.close} account={account} locale={locale}
+      onAuthenticated={account => {
+        if (pending) void consult(pending, account.id);
+        setPending(undefined);
+      }} onCloseFocus={() => conversation.current?.focus()}/>
     <AccountLoginDialog open={showBookingsLogin} onOpenChange={setShowBookingsLogin}
       title={copy.myBookings} description={copy.loginToView} closeLabel={copy.close}
       account={account} locale={locale} onAuthenticated={() => {
@@ -250,10 +302,22 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
             <div><span className="grid place-items-center size-[34px] rounded-[11px] text-brand-muted bg-brand-panel"><Headphones size={20}/></span><h3>{copy.hello}</h3><p>{copy.introText}</p></div>
             <div className="[background:linear-gradient(90deg,var(--surface-soft),transparent_32%),url('/images/portrait-conversation.webp')_center_34%_/_cover]" aria-hidden="true"/></div>}
           {history.length > 0 && transcript}
+          {failed && user && <button className={trialStyles.trialTextButton} onClick={() => consult(failed, user.id)}>{copy.retry}</button>}
+          {planId && plan && !busy && !failed && <section className="my-3 grid gap-2 rounded-2xl bg-brand-soft p-4 text-sm">
+            <h3 className="text-lg font-semibold">{plan.topic}</h3>
+            <p>{plan.audience} · {plan.level} · {plan.chapter_count} {copy.textbook.lessons}</p>
+            <p>{plan.goals.join(' · ')}</p>
+            {reply?.estimate && <p className="text-brand-muted">{copy.textbook.estimate} {reply.estimate.pages} {copy.textbook.pages} · {reply.estimate.generation_minutes} {copy.textbook.minutes}</p>}
+            {user && (!book.job || book.job.status === 'failed') && <button className={trialStyles.trialPrimary + ' justify-self-start'}
+              onClick={() => book.generate(user.id, {id: planId, title: plan.topic})}>
+              {book.job || book.error === 'submit' ? copy.retry : copy.textbook.generate}
+            </button>}
+          </section>}
+          <BookStatus book={book} copy={copy.textbook}/>
           <div ref={recommendations} className="trial-scroll-target [&_p]:mt-[7px] [&_p]:text-[color:var(--muted)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
-            {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : history.length > 0 && <h3>{prompt}</h3>}
+            {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : history.length > 0 && !busy && <h3>{prompt}</h3>}
           </div>
-          {!ready && <div className={trialStyles.trialChips + " " + "mt-3 [&_button]:bg-brand-selected [&_button]:font-[650]"}>
+          {!ready && !busy && <div className={trialStyles.trialChips + " " + "mt-3 [&_button]:bg-brand-selected [&_button]:font-[650]"}>
             {!needs.audience ? copy.audiences.map((label, i) => <button key={label} onClick={() => answer({audience: i === 0 ? 'child' : 'adult'}, label)}>{label}<ArrowRight size={15}/></button>)
             : needs.level === null ? copy.levels.map((label, i) => <button key={label} onClick={() => answer({level: i}, label)}>{label}</button>)
             : goalChoices.map(i => <button key={i} onClick={() => answer({goal: i}, copy.goals[i])}>{copy.goals[i]}</button>)}
@@ -272,7 +336,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
                 <button type="button" className={trialStyles.trialPrimary} onClick={() => openSchedule(teacher)}>{copy.book}<ArrowRight size={17}/></button>
                 <button type="button" className={trialStyles.trialTextButton} onClick={() => compare(copy.compare)}>{copy.compare}</button>
               </>}
-              <button type="button" className={trialStyles.trialTextButton} onClick={restart}>{copy.startOver}</button>
+              <button type="button" className={trialStyles.trialTextButton} disabled={busy} onClick={restart}>{copy.startOver}</button>
             </div>
           </>}
           <div className={`flex items-center [&_button]:flex [&_button]:items-center flex-wrap gap-[10px]
@@ -282,14 +346,18 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
             <button aria-expanded={view === 'sample'} onClick={() => setView(view === 'sample' ? null : 'sample')}><Headphones size={16}/>{copy.sample}</button>
             <button aria-expanded={view === 'outline'} onClick={() => setView(view === 'outline' ? null : 'outline')}><BookOpen size={16}/>{copy.outline}</button>
           </div>
-          {view && <LessonPreview view={view} copy={copy} needs={needs} tutorName={ready ? teacher?.name : undefined}/>}
+          {view === 'outline' && plan?.key_points.length ? <ul className="my-3 list-inside list-disc rounded-xl bg-brand-soft p-4">
+            {plan.key_points.map((point, index) => <li key={index}>{point}</li>)}
+          </ul> : view && <LessonPreview view={view} copy={copy} needs={needs} tutorName={ready ? teacher?.name : undefined}/>}
       </div>}
     </div>
     {stage !== 2 && <div className="trial-chat-footer relative">
         {showLatest && <button type="button"
           className="trial-chat-latest absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-line bg-brand-panel px-3 py-2 text-xs font-semibold text-brand-accent shadow-sm hover:bg-brand-selected"
           onClick={jumpToLatest}><ArrowDown size={14} aria-hidden="true"/>{copy.backToLatest}</button>}
-        <AdvisorComposer copy={copy} locale={locale} onSend={send}/>
+        <fieldset disabled={busy || book.running}>
+          <AdvisorComposer copy={copy} locale={locale} onSend={send}/>
+        </fieldset>
         <button ref={bookingsButton} type="button" className={trialStyles.trialTextButton + ' mt-1'} onClick={() => {
           // 已确认登录才切换页面；其余状态由弹窗重新核对会话。
           if (phase === 'ready' && user) setShowBookings(true);

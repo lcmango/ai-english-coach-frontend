@@ -41,6 +41,34 @@
     }
   },
   "lessonBuilder": {
+    "advisor": {
+      "chat": "AI 对话定制",
+      "form": "表单定制",
+      "restart": "重新开始",
+      "welcome": "这次想练什么？",
+      "hint": "说说谁在学英语、想在哪些场景用。选一个例子也可以，发送前还能改。",
+      "child": "孩子上三年级，喜欢恐龙，想练英语口语。",
+      "travel": "我想练出国旅行时的酒店入住和点餐。",
+      "work": "我能读英文邮件，但开会时不敢发言。",
+      "input": "告诉我你的学习需求…",
+      "revise": "想改哪里？告诉我就好…",
+      "thinking": "正在整理回复…",
+      "failed": "没能收到完整回复，请检查输入后重新发送。",
+      "plan": "教材方案",
+      "edit": "修改",
+      "empty": "聊完就能看到方案",
+      "explain": "我会根据对话整理学习目标和课时安排。你可以随时调整，确认后才会开始生成。",
+      "estimate": "预计 {pages} 页 · 生成约需 {minutes} 分钟",
+      "confirm": "确认并生成教材",
+      "instruction": "请用简体中文回复，为用户定制英语教材。每次只追问一个关键问题，需求齐全后请用户在页面核对方案并点击生成。",
+      "login": "登录后继续对话",
+      "loginHint": "登录成功后会发送刚才写好的消息。",
+      "submitted": "已提交的教材",
+      "review": "查看教材方案",
+      "duration": "每节 {minutes} 分钟",
+      "clear": "要清空当前对话并重新开始吗？",
+      "editHint": "请在输入框中说明想修改的内容。"
+    },
     "title": "定制你的英语教材",
     "description": "为少儿、青少年或成人选择合适的水平，告诉我们想练什么、对什么感兴趣。",
     "audienceLabel": "适用人群",
@@ -65,7 +93,66 @@
     "required": "请填写或选择此项。",
     "generate": "生成教材",
     "downloadSignedIn": "教材生成后即可下载 PDF。",
-    "downloadSignedOut": "可以先填写，登录后下载 PDF。",
-    "previewNote": "教材生成暂未开放，已填写的内容可以继续修改。"
+    "downloadSignedOut": "可以先填写，登录后生成并下载 PDF。",
+    "advanced": {
+      "title": "高级设置",
+      "reset": "恢复默认设置",
+      "schedule": "课程安排",
+      "chapters": "课次数",
+      "minutes": "每课分钟数",
+      "pages": "目标页数",
+      "auto": "自动估算",
+      "content": "教学内容",
+      "language": "教材语言",
+      "languages": {
+        "zh": "中文讲解",
+        "en": "全英文",
+        "both": "中英双语"
+      },
+      "style": "教学风格",
+      "styles": {
+        "scenario": "情景对话",
+        "story": "趣味故事",
+        "structured": "系统讲解",
+        "custom": "自定义"
+      },
+      "customStyle": "描述你喜欢的教学风格",
+      "points": "核心知识点",
+      "addPoint": "添加知识点",
+      "pointsHint": "输入后按回车添加，如不规则动词",
+      "remove": "移除",
+      "proficiency": "当前能力描述",
+      "skillHint": "例如：能读短句，听力较弱",
+      "purpose": "学习目的",
+      "purposeHint": "例如：准备英语演讲比赛",
+      "exercises": "包含练习题",
+      "appearance": "教材外观",
+      "modes": {
+        "html": "标准排版",
+        "image_pages": "整页彩图"
+      },
+      "standard": "文字为主，穿插配图",
+      "illustrated": "全页插画，费用较高",
+      "figures": "配图偏好",
+      "figureOptions": {
+        "auto": "按需配图",
+        "rich": "丰富插图",
+        "minimal": "少量配图",
+        "custom": "自定义"
+      },
+      "customFigures": "描述配图风格或内容",
+      "notes": "补充要求",
+      "notesHint": "例如：每节课末尾附上词汇表",
+      "invalid": "请填写正整数时长，目标页数可留空或填写不小于 2 的整数。",
+      "lesson": "节课",
+      "lessons": "节课",
+      "min": "分钟",
+      "pageUnit": "页",
+      "withExercises": "含练习",
+      "withoutExercises": "无练习",
+      "library": "查看我的教材",
+      "revise": "重新定制",
+      "ready": "教材已生成"
+    }
   }
 }

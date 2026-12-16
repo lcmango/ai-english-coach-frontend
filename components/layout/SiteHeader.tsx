@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import {Globe} from 'lucide-react';
+import LanguageLink from './LanguageLink';
 import HeaderAccount from '@/components/Account/HeaderAccount';
 import TrialEntry from '@/components/Trial/TrialEntry';
 import type {AppMessages} from '@/i18n/messages';
@@ -34,22 +34,18 @@ export default function SiteHeader({locale, page, messages}: {
       {/* 主题和语言共用轻量入口。窄屏把它们和试听放在第一行，账户与栏目放在第二行。 */}
       <div className="ml-auto flex items-center gap-1 max-[760px]:col-start-2 max-[760px]:row-start-1 max-[365px]:gap-0">
         <ThemeToggle locale={locale}/>
-        <Link className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm text-brand-accent hover:bg-brand-soft max-[760px]:text-xs max-[365px]:px-1"
-          href={'/' + other + pagePath} lang={other === 'zh' ? 'zh-CN' : 'en'}>
-          <Globe size={16} aria-hidden="true" className="max-[760px]:hidden"/>
-          {common.language}
-        </Link>
+        <LanguageLink home={page === 'home'} href={'/' + other + pagePath}
+          lang={other === 'zh' ? 'zh-CN' : 'en'} label={common.language}/>
       </div>
       <div className="min-w-0 max-[760px]:col-span-2 max-[760px]:col-start-2 max-[760px]:row-start-2 max-[760px]:justify-self-end">
         <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
           copy={account} bookingsLabel={trial.myBookings} tutorBookingsLabel={trial.tutorSchedule} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
           current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' ? homeHref : undefined}/>
       </div>
-      {/* 试听是页头的主操作，沿用首页的品牌黄色和小圆角。 */}
-      {page !== 'bookings' && <div className="shrink-0 border-s border-brand-line ps-3 max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
+      <div className="shrink-0 border-s border-brand-line ps-3 empty:hidden max-[760px]:col-start-3 max-[760px]:row-start-1 max-[760px]:justify-self-end max-[760px]:border-s-0 max-[760px]:ps-0">
         <TrialEntry className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg bg-brand-action px-3.5 text-sm font-bold text-brand-on-action hover:bg-brand-action-hover aria-[current=page]:bg-brand-action-hover max-[760px]:px-2 max-[760px]:text-xs max-[365px]:text-[11px]"
-          locale={locale} copy={trial} loginLabel={account.login} current={page === 'trial'}/>
-      </div>}
+          locale={locale} copy={trial} loginLabel={account.login} current={page === 'trial'} headerPage={page}/>
+      </div>
     </div>
   </header>;
 }

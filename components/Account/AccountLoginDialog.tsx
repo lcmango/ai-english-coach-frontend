@@ -4,6 +4,7 @@ import {X} from 'lucide-react';
 import {Dialog} from 'radix-ui';
 import StudentAccount from './StudentAccount';
 import {Button} from '@/components/ui/button';
+import type {AuthUser} from '@/types/auth';
 import type {AccountMessages} from '@/i18n/messages';
 
 // 预约入口共用登录弹窗，登录后的去向由各入口决定。
@@ -12,7 +13,7 @@ export default function AccountLoginDialog({open, onOpenChange, title, descripti
   open: boolean; onOpenChange: (open: boolean) => void;
   title: string; description: string; closeLabel: string;
   account: AccountMessages; locale: string;
-  onAuthenticated: () => void; onCloseFocus: () => void;
+  onAuthenticated: (user: AuthUser) => void; onCloseFocus: () => void;
 }) {
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>

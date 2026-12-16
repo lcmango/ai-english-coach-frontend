@@ -47,7 +47,7 @@ export default async function HomePage({locale}: {locale: string}) {
       </section>
       <div className="bg-brand-panel">
         <div className={homeStyles.shell + ' home-section'}>
-          <LessonDemo copy={t.lessonBuilder}/>
+          <LessonDemo copy={t.lessonBuilder} locale={locale} trial={trial} account={messages.account}/>
         </div>
       </div>
       <TeacherCarousel copy={t} specialties={trial.goals}/>

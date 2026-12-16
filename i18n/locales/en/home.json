@@ -41,6 +41,34 @@
     }
   },
   "lessonBuilder": {
+    "advisor": {
+      "chat": "AI chat",
+      "form": "Use a form",
+      "restart": "Start over",
+      "welcome": "What would you like to practise?",
+      "hint": "Tell me who’s learning and when they use English. Pick an example to edit before sending.",
+      "child": "My third grader loves dinosaurs and wants to practise speaking.",
+      "travel": "I want to practise checking in and ordering food abroad.",
+      "work": "I can read emails but struggle to speak in meetings.",
+      "input": "Tell me about your goals…",
+      "revise": "What would you like to change?",
+      "thinking": "Preparing a reply…",
+      "failed": "The reply was interrupted. Check your message and send it again.",
+      "plan": "Lesson plan",
+      "edit": "Edit",
+      "empty": "Your plan will appear here",
+      "explain": "We’ll work out your goals and schedule together. You can make changes before you confirm and generate your textbook.",
+      "estimate": "About {pages} pages · {minutes} min to generate",
+      "confirm": "Confirm and generate",
+      "instruction": "Reply in English and tailor an English textbook. Ask one key question at a time. When ready, ask the learner to review the plan and click generate on the page.",
+      "login": "Sign in to chat",
+      "loginHint": "Your message will be sent once you sign in.",
+      "submitted": "Submitted textbook",
+      "review": "Review plan",
+      "duration": "{minutes} min each",
+      "clear": "Clear this conversation and start over?",
+      "editHint": "Describe your changes in the message box."
+    },
     "title": "Create your own English lesson",
     "description": "Choose a learner and their current level, then tell us what they want to practise and what interests them.",
     "audienceLabel": "Who is it for?",
@@ -65,7 +93,66 @@
     "required": "Please complete this field.",
     "generate": "Generate lesson",
     "downloadSignedIn": "Download the PDF once your lesson is ready.",
-    "downloadSignedOut": "Start filling in the form, then sign in to download the PDF.",
-    "previewNote": "Lesson generation is not available yet. You can still edit your answers."
+    "downloadSignedOut": "Fill in the form, then sign in to generate and download your PDF.",
+    "advanced": {
+      "title": "Advanced settings",
+      "reset": "Reset to defaults",
+      "schedule": "Lesson plan",
+      "chapters": "Lessons",
+      "minutes": "Minutes per lesson",
+      "pages": "Target pages",
+      "auto": "Automatic",
+      "content": "Content",
+      "language": "Textbook language",
+      "languages": {
+        "zh": "Chinese explanations",
+        "en": "English only",
+        "both": "Chinese and English"
+      },
+      "style": "Teaching style",
+      "styles": {
+        "scenario": "Everyday dialogues",
+        "story": "Stories",
+        "structured": "Structured lessons",
+        "custom": "Custom"
+      },
+      "customStyle": "Describe your preferred teaching style",
+      "points": "Key concepts",
+      "addPoint": "Add concept",
+      "pointsHint": "Press Enter to add, e.g. irregular verbs",
+      "remove": "Remove",
+      "proficiency": "Current skills",
+      "skillHint": "I can read short sentences but struggle with listening.",
+      "purpose": "Purpose",
+      "purposeHint": "Prepare for a public speaking contest",
+      "exercises": "Include exercises",
+      "appearance": "Design",
+      "modes": {
+        "html": "Standard",
+        "image_pages": "Full-page art"
+      },
+      "standard": "Text with illustrations",
+      "illustrated": "Illustrated pages, higher cost",
+      "figures": "Illustrations",
+      "figureOptions": {
+        "auto": "As needed",
+        "rich": "Frequent illustrations",
+        "minimal": "Minimal illustrations",
+        "custom": "Custom"
+      },
+      "customFigures": "Describe the illustration style or content",
+      "notes": "Additional notes",
+      "notesHint": "Add a vocabulary list after each lesson.",
+      "invalid": "Enter whole minutes above zero. Leave pages blank or enter a whole number of at least 2.",
+      "lesson": "lesson",
+      "lessons": "lessons",
+      "min": "min",
+      "pageUnit": "pages",
+      "withExercises": "With exercises",
+      "withoutExercises": "No exercises",
+      "library": "View my textbooks",
+      "revise": "Customize again",
+      "ready": "Your textbook is ready"
+    }
   }
 }
