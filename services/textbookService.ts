@@ -30,6 +30,15 @@ export function importBook(id: string, signal?: AbortSignal) {
   return apiClient.post<Job | null>('/textbooks/import', {session_id: id}, {signal});
 }
 
+// 游客聊天不查询需要账户权限的教材任务。
+export async function createTrialSession(signal: AbortSignal): Promise<{id: string}> {
+  return (await request({action: 'create', trial: true}, signal)).json();
+}
+
+export async function trialHistory(id: string, signal: AbortSignal): Promise<ChatHistory> {
+  return (await request({action: 'history', trial: true, id}, signal)).json();
+}
+
 // 试听只取需求，首页聊天额外取历史消息。两者都只查询已有任务，恢复时绝不提交生成。
 export function restoreSession(id: string): Promise<Pick<Plan, 'requirements'> & {job: Job | null}>;
 export function restoreSession(id: string, history: 'history', signal: AbortSignal): Promise<ChatHistory & {job: Job | null}>;
@@ -50,8 +59,9 @@ export function poll(jobId: string, signal?: AbortSignal) {
 }
 
 // 网络分块可能截断汉字或事件。保留最后一个不完整事件，只有 done 表示本轮已保存。
-export async function sendMessage(id: string, content: string, append: (text: string) => void, signal?: AbortSignal): Promise<Reply> {
-  const response = await request({action: 'message', id, content}, signal);
+export async function sendMessage(id: string, content: string, append: (text: string) => void, signal?: AbortSignal,
+  trial?: {locale: string; context: string[]}): Promise<Reply> {
+  const response = await request({action: 'message', id, content, trial: Boolean(trial), ...trial}, signal);
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   try {
