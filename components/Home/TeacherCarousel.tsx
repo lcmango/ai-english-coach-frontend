@@ -5,9 +5,11 @@ import {useEffect, useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight} from 'lucide-react';
 import type {HomeMessages} from '@/i18n/messages';
 import TeacherCards from './TeacherCards';
-import LiamIntro, {type IntroCopy} from './LiamIntro';
+import TutorIntroVideo, {type IntroCopy} from './TutorIntroVideo';
 import TutorIntroAudio from './TutorIntroAudio';
 import {useTutors} from '@/stores/trialStore';
+
+const videoTutors = ['Liam', 'Olivia', 'Mia'];
 
 type Copy = IntroCopy & Pick<HomeMessages,
   'teacherTitle' | 'teacherTagline' | 'teacherLoading' | 'teacherEmpty' |
@@ -26,6 +28,8 @@ export default function TeacherCarousel({copy, specialties}: {copy: Copy; specia
   const initial = Math.max(0, Math.floor((count - 1) / 2));
   const active = count ? (selected ?? initial) % count : 0;
   const tutor = tutors[active];
+  const firstName = tutor?.name.trim().split(/\s+/)[0].toLowerCase();
+  const videoTutor = videoTutors.find(name => name.toLowerCase() === firstName);
   // 真实录音优先，未配置时复用一段明确标注的合成语音示例。
   const introAudio = tutor?.intro_audio_url?.trim();
 
@@ -77,8 +81,8 @@ export default function TeacherCarousel({copy, specialties}: {copy: Copy; specia
         {count > 1 && <button className="round-button teacher-prev" type="button" aria-label={copy.previous} onClick={() => select(active - 1)}><ChevronLeft aria-hidden="true"/></button>}
         <div className="teacher-live" aria-live={rotating ? 'off' : 'polite'} aria-atomic="true">
           <TeacherCards tutors={tutors} specialties={specialties} active={active}
-            introMedia={tutor.name.trim().split(/\s+/)[0].toLowerCase() === 'liam'
-              ? <LiamIntro copy={copy} onNext={count > 1 ? () => select(active + 1) : undefined} onPlay={() => setInteracted(true)}/>
+            introMedia={videoTutor
+              ? <TutorIntroVideo name={videoTutor} copy={copy} onNext={count > 1 ? () => select(active + 1) : undefined} onPlay={() => setInteracted(true)}/>
               : <TutorIntroAudio key={tutor.id + ':' + (introAudio ?? '')}
               src={introAudio || '/tutor-intro-demo.wav'} sample={!introAudio} copy={copy}
               onInteract={() => setInteracted(true)}/>}/>
