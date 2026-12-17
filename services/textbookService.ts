@@ -1,5 +1,5 @@
 import apiClient from './api';
-import type {ChatHistory, Job, Reply, BookInput, Plan} from '@/types/textbook';
+import type {ChatHistory, Job, Reply, BookInput} from '@/types/textbook';
 
 async function request(body: object, signal?: AbortSignal) {
   const response = await fetch('/api/textbook', {
@@ -39,12 +39,10 @@ export async function trialHistory(id: string, signal: AbortSignal): Promise<Cha
   return (await request({action: 'history', trial: true, id}, signal)).json();
 }
 
-// 试听只取需求，首页聊天额外取历史消息。两者都只查询已有任务，恢复时绝不提交生成。
-export function restoreSession(id: string): Promise<Pick<Plan, 'requirements'> & {job: Job | null}>;
-export function restoreSession(id: string, history: 'history', signal: AbortSignal): Promise<ChatHistory & {job: Job | null}>;
-export async function restoreSession(id: string, action = 'restore', signal?: AbortSignal) {
+// 恢复教材只查询已有任务，不提交生成。
+export async function restoreSession(id: string, signal: AbortSignal): Promise<ChatHistory & {job: Job | null}> {
   const [session, page] = await Promise.all([
-    request({action, id}, signal).then(response => response.json()),
+    request({action: 'history', id}, signal).then(response => response.json()),
     apiClient.get<BookPage>('/textbooks?page_size=1&session_id=' + encodeURIComponent(id), {signal}),
   ]);
   return {...session, job: page.items[0] ?? null};

@@ -91,7 +91,7 @@ export async function recoverChat(owner: string) {
   const {signal} = controller;
   publish({...chat, recovery: 'pending'});
   try {
-    const {messages, requirements, estimate, job} = await restoreSession(id, 'history', signal);
+    const {messages, requirements, estimate, job} = await restoreSession(id, signal);
     signal.throwIfAborted();
     const turns: Chat['turns'] = [];
     for (const {role, content} of messages) {

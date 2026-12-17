@@ -131,8 +131,6 @@ export async function POST(request: Request) {
       return Response.json({messages, requirements: session.status === 'ready' ? session.requirements : null,
         estimate: session.estimate}, {headers: {'Cache-Control': 'private, no-store'}});
     }
-    // 试听恢复只需教学需求，不向浏览器返回历史消息。
-    if (action === 'restore') return Response.json({requirements: session.requirements});
     return fail(400);
   } catch (error) {
     return error instanceof Response ? error : fail(502);
