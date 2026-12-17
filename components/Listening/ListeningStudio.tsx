@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import ListeningPreview from './ListeningPreview';
 import {ArrowLeft, ChevronRight, Headphones, History, AudioLines} from 'lucide-react';
 import {useCallback, useEffect, useState} from 'react';
 import {useAccountSession} from '@/components/Account/AccountSession';
@@ -18,11 +18,7 @@ export default function ListeningStudio({locale, copy, account}: Props & {accoun
   const {phase, user} = useAccountSession();
   if (phase === 'checking') return <p role="status">{account.loading}</p>;
   if (phase === 'failed') return <p role="alert">{account.unavailable}</p>;
-  if (!user) return <div className={panel}>
-    <h1 className="mb-3 text-2xl font-bold">{copy.title}</h1>
-    <p>{copy.intro}</p>
-    <Link className={subtle} href={'/' + locale + '/login'}>{account.login} <ChevronRight size={16}/></Link>
-  </div>;
+  if (!user) return <ListeningPreview locale={locale} copy={copy}/>;
   // 用户切换时销毁旧播放器、答案与未完成的轮询。
   return <Workspace key={user.id} storageKey={'listening:v1:' + user.id} copy={copy} locale={locale}/>;
 }
