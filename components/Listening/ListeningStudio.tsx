@@ -76,7 +76,6 @@ function Workspace({locale, copy, storageKey}: Props & {storageKey: string}) {
       }}/>
       <section className="mt-10 border-t border-brand-line pt-6">
         <h2 className="flex items-center gap-2 font-bold"><History size={18}/>{copy.recent}</h2>
-        <p className="mt-2 text-xs text-brand-muted">{copy.local}</p>
         {!recent.length && <div className="mt-4 text-sm text-brand-muted">
           {copy.empty}
         </div>}

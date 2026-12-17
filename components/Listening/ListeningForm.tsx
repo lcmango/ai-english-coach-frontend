@@ -86,7 +86,6 @@ export default function ListeningForm({copy, onCreated}: {copy: ListeningMessage
         <Button type="submit" size="lg" disabled={!content.trim() || state === 'sending'} className="h-11 rounded-lg font-semibold">
           <AudioLines size={20}/>{state === 'sending' ? copy.sending : copy.start}
         </Button>
-        <p className="text-xs text-brand-muted">{copy.cost}</p>
         {state === 'error' && <p role="alert" className="text-sm text-(--danger)">{copy.uncertain}</p>}
       </div>
     </fieldset>
