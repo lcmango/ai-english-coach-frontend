@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import ChatTurn, {ChatSkeleton} from '@/components/ui/ChatTurn';
-import {ArrowRight, ArrowUp, ChevronDown, FileText, Pencil, RotateCcw} from 'lucide-react';
+import {ArrowRight, ArrowUp, ChevronDown, FileText, MessageCircleMore, Pencil, RotateCcw} from 'lucide-react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import {useAccountSession} from '@/components/Account/AccountSession';
@@ -128,8 +127,10 @@ function Conversation({copy, trial, locale, owner, checking, input, onLogin, ini
 
   return <div className="grid min-w-0 overflow-hidden rounded-xl bg-brand-panel shadow-[0_8px_32px_var(--brand-shadow)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6 lg:p-7">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-lg font-bold"><Image src="/logo.png" width={42} height={42} alt=""/>Popcorn</h3>
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-lg font-semibold">
+          <MessageCircleMore size={20} aria-hidden="true" className="text-brand-accent"/>{t.discussion}
+        </h3>
         {(turns.length > 0 || submitted || failed || chat.recovery) && <button type="button" disabled={busy && chat.recovery !== 'failed'}
           className="inline-flex min-h-10 items-center gap-2 text-sm text-brand-muted hover:text-brand-accent disabled:opacity-50"
           onClick={restart}><RotateCcw size={15}/>{t.restart}</button>}
@@ -178,7 +179,7 @@ function Conversation({copy, trial, locale, owner, checking, input, onLogin, ini
     </div>
     {/* 不模拟教材封面或进度。方案只取服务端确认的需求，预估和实际任务状态分开展示。 */}
     <aside ref={panel} className="flex min-w-0 flex-col gap-5 border-t border-brand-line bg-brand-soft/70 p-4 sm:p-6 lg:border-t-0 lg:p-7">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 lg:min-h-10">
         <h3 className="text-lg font-semibold">
           <span className={plan ? 'max-lg:hidden' : ''}>{t.plan}</span>
           {plan && <button type="button" className="flex min-h-10 items-center gap-2 text-start lg:hidden"

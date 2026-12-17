@@ -48,6 +48,7 @@
     "advisor": {
       "chat": "Guided chat",
       "form": "Custom setup",
+      "discussion": "Your goals",
       "restart": "Start over",
       "welcome": "What would you like to practise?",
       "hint": "Tell me who’s learning and when they use English. Pick an example to edit before sending.",
@@ -63,7 +64,7 @@
       "plan": "Lesson plan",
       "edit": "Edit",
       "empty": "Your plan will appear here",
-      "explain": "We’ll work out your goals and schedule together. You can make changes before you confirm and generate your textbook.",
+      "explain": "Popcorn will use your answers to outline your learning goals and lesson schedule. You can edit the plan before you confirm it. Only then will Popcorn generate your textbook.",
       "estimate": "About {pages} pages · {minutes} min to generate",
       "confirm": "Confirm and generate",
       "instruction": "Reply in English and tailor an English textbook. Ask one key question at a time. When ready, ask the learner to review the plan and click generate on the page.",
