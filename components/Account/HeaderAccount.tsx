@@ -53,9 +53,7 @@ export default function HeaderAccount({href, copy, locale, loginCurrent, current
   async function signOut() {
     setError(false);
     try {
-      await logout();
-      // 退出时离开可能展示私人预约的页面。
-      if (signOutHref) router.replace(signOutHref);
+      await logout(signOutHref ? () => router.replace(signOutHref) : undefined);
     } catch {
       setError(true);
     }

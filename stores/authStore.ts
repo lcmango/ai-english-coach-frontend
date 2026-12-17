@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useState, useTransition} from 'react';
 import {authService} from '@/services/authService';
 import {ApiHttpError} from '@/services/api';
 import type {AuthUser, ContactInput, InitialAccountSession, ProfileUpdate} from '@/types/auth';
@@ -15,6 +15,7 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
   const [attempt, setAttempt] = useState(0);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [leaving, startLeaving] = useTransition();
 
   useEffect(() => {
     if (attempt === 0 && initialSession) return;
@@ -66,7 +67,8 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
   return {
     user,
     phase,
-    busy,
+    // 请求结束后，等目标页就绪再允许下一次账户操作。
+    busy: busy || leaving,
     sessionExpired,
     retrySession,
     acceptSession,
@@ -107,10 +109,23 @@ export function useAuthStore(initialSession?: InitialAccountSession) {
       // 改密已撤销所有会话，清空共享账户后由账户页跳转登录。
       setUser(null);
     }, true),
-    logout: () => run(async () => {
-      // 后端清除会话 Cookie 后，同步切回访客界面。
-      await authService.logout();
-      setUser(null);
-    }, true),
+    logout: (navigate?: () => void) => run(async () => {
+      try {
+        await authService.logout();
+      } catch (reason) {
+        // 401 表示会话已经失效，按退出完成处理。其他错误保留当前账户，交给界面提示重试。
+        if (!(reason instanceof ApiHttpError && reason.status === 401)) throw reason;
+      }
+      // 需要离开当前页时，在同一次过渡中清空账户并导航。
+      // 若先清空再等待调用方跳转，首页加载期间会短暂渲染原页面的访客视图。
+      if (navigate) {
+        startLeaving(() => {
+          setUser(null);
+          navigate();
+        });
+      } else {
+        setUser(null);
+      }
+    }),
   };
 }
