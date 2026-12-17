@@ -2,6 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
+import LoginLink from '@/components/Account/LoginLink';
 import {useRouter} from 'next/navigation';
 import {BookOpen, CalendarDays, ChevronDown, LogOut, Settings2} from 'lucide-react';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
@@ -9,11 +10,11 @@ import {useAccountSession} from './AccountSession';
 import type {AccountMessages} from '@/i18n/messages';
 import AccountAvatar from './AccountAvatar';
 
-export default function HeaderAccount({href, copy, loginHref, loginCurrent, current, signOutHref, libraryHref, libraryLabel, libraryCurrent,
+export default function HeaderAccount({href, copy, locale, loginCurrent, current, signOutHref, libraryHref, libraryLabel, libraryCurrent,
   bookingsLabel, tutorBookingsLabel, bookingsHref, bookingsCurrent}: {
   href: string;
   copy: AccountMessages;
-  loginHref: string;
+  locale: string;
   loginCurrent: boolean;
   current: boolean;
   signOutHref?: string;
@@ -41,10 +42,9 @@ export default function HeaderAccount({href, copy, loginHref, loginCurrent, curr
   // 登录页和账户设置使用各自的链接，预约流程内仍使用原地登录。
   if (!user) {
     if (loginCurrent) return null;
-    return <Link href={phase === 'failed' ? href : loginHref}
-      className={loginClass + ' border-brand-line text-brand-accent hover:bg-brand-soft'}>
-      {phase === 'failed' ? copy.entry : copy.login}
-    </Link>;
+    const className = loginClass + ' border-brand-line text-brand-accent hover:bg-brand-soft';
+    if (phase === 'failed') return <Link href={href} className={className}>{copy.entry}</Link>;
+    return <LoginLink locale={locale} className={className}>{copy.login}</LoginLink>;
   }
 
   // 旧账户可能缺少用户名，页头不公开展示邮箱或手机号。

@@ -4,7 +4,8 @@ import AccountAvatar from './AccountAvatar';
 import Image from 'next/image';
 import {LogOut} from 'lucide-react';
 import {Tabs} from 'radix-ui';
-import {useRouter} from 'next/navigation';
+import {useRouter, useSearchParams} from 'next/navigation';
+import {loginDestination, loginHref} from './loginRedirect';
 import {type FormEvent, useCallback, useEffect, useId, useState} from 'react';
 import {ApiHttpError} from '@/services/api';
 import type {AccountMessages} from '@/i18n/messages';
@@ -89,21 +90,20 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
   const [feedbackArea, setFeedbackArea] = useState<'auth' | 'profile' | 'password' | 'logout'>('auth');
   const [profileRevision, setProfileRevision] = useState(0);
   const id = useId();
-  const homeHref = '/' + locale;
-  // 独立登录统一进入当前语言的课程入口，由该页面按会话角色显示师生视图。
+  const redirect = useSearchParams().get('redirect');
+  // 独立登录或注册成功后返回来源页，直接访问登录页则回当前语言首页。
   // 试听弹窗没有独立页面标识，登录后通过回调继续处理当前预约。
   const signedInOnLoginPage = page === 'login' && Boolean(user);
   const signedOutOnAccountPage = page === 'account' && !user;
-  const destination = signedInOnLoginPage ? homeHref + '/bookings'
-    : signedOutOnAccountPage ? homeHref + '/login'
-    : null;
+  const redirecting = signedInOnLoginPage || signedOutOnAccountPage;
 
   // 等待会话确认，避免角色查询尚未完成就离开登录页。
   useEffect(() => {
     if (phase !== 'ready') return;
-    if (destination) router.replace(destination);
+    if (signedInOnLoginPage) router.replace(loginDestination(locale, redirect));
+    else if (signedOutOnAccountPage) router.replace(loginHref(locale, window.location));
     else if (user) onAuthenticated?.(user);
-  }, [destination, onAuthenticated, phase, router, user]);
+  }, [locale, redirect, signedInOnLoginPage, signedOutOnAccountPage, onAuthenticated, phase, router, user]);
 
   // 同一个 401 在登录和已登录操作中代表不同情形，由界面选择相应文案。
   async function act(action: () => Promise<void>, area: typeof feedbackArea = 'auth') {
@@ -195,7 +195,7 @@ function AccountForm({copy, locale, page, onAuthenticated}: Props) {
     {notice && <p className="text-sm text-brand-accent" role="status">{notice}</p>}
   </>;
 
-  if (destination || phase !== 'ready' || (onAuthenticated && user)) {
+  if (redirecting || phase !== 'ready' || (onAuthenticated && user)) {
     const sessionFeedback = phase === 'failed' ? <>
       <p role="alert">{copy.unavailable}</p>
       <Button className="w-fit" variant="outline" onClick={retrySession}>{copy.retry}</Button>

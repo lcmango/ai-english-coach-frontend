@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import LoginLink from '@/components/Account/LoginLink';
 import type {ReactNode} from 'react';
 import {useAccountSession} from '@/components/Account/AccountSession';
 import {useTrialQuota} from './TrialQuotaProvider';
@@ -40,7 +41,7 @@ export default function TrialEntry({locale, copy, loginLabel, className, inHeade
   }
 
   if (user && result.phase === 'failed') {
-    return <Link className={className} href={href + '/login'} onNavigate={retrySession}>{loginLabel}{children}</Link>;
+    return <LoginLink className={className} locale={locale} onNavigate={retrySession}>{loginLabel}{children}</LoginLink>;
   }
   const exhausted = Boolean(user && result.phase === 'ready' && result.data.remaining === 0);
   return <Link className={className} href={href + (exhausted ? '/bookings' : '/trial')}>

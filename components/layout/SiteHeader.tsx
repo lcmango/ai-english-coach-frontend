@@ -41,7 +41,7 @@ export default function SiteHeader({locale, page, messages}: {
           <CourseNavLink locale={locale} copy={trial} current={page === 'bookings'}/>
         </nav>
         <div className="order-2 min-w-0 max-[1040px]:max-w-[34%]">
-          <HeaderAccount href={homeHref + '/account'} loginHref={homeHref + '/login'} loginCurrent={page === 'login'}
+          <HeaderAccount href={homeHref + '/account'} locale={locale} loginCurrent={page === 'login'}
             libraryLabel={trial.textbook.library} libraryHref={homeHref + '/textbooks'} libraryCurrent={page === 'textbooks'}
             copy={account} bookingsLabel={trial.myBookings} tutorBookingsLabel={trial.tutorSchedule} bookingsHref={homeHref + '/bookings'} bookingsCurrent={page === 'bookings'}
             current={page === 'account'} signOutHref={page === 'trial' || page === 'bookings' || page === 'textbooks' || page === 'listenings' ? homeHref : undefined}/>

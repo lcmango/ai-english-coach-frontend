@@ -6,6 +6,7 @@ import {trialStyles} from './trialStyles';
 import {useEffect, useRef, useState} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import {loginHref} from '@/components/Account/loginRedirect';
 import {useRouter} from 'next/navigation';
 import {ArrowDown, ArrowRight, AudioLines, Check, RotateCcw} from 'lucide-react';
 import {type TrialCopy} from './trialUtils';
@@ -176,7 +177,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
           <TrialQuotaStatus result={quota} copy={copy} retry={refreshQuota}
             onLogin={() => {
               retrySession();
-              router.push('/' + locale + '/login');
+              router.push(loginHref(locale, window.location));
             }} loginLabel={account.login}/>
           {exhausted && <Link className={trialStyles.trialPrimary + ' justify-self-start'}
             href={'/' + locale + '/bookings'}>{user?.is_tutor ? copy.tutorSchedule : copy.myBookings}</Link>}

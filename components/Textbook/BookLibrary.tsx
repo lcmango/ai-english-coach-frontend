@@ -3,6 +3,7 @@
 import {BookOpen, Download, Search, X} from 'lucide-react';
 import {brandStyles} from '@/components/layout/brandStyles';
 import Link from 'next/link';
+import LoginLink from '@/components/Account/LoginLink';
 import {useEffect, useRef, useState} from 'react';
 import {useAccountSession} from '@/components/Account/AccountSession';
 import type {AccountMessages, HomeMessages, TrialMessages} from '@/i18n/messages';
@@ -149,7 +150,7 @@ export function BookLibrary({locale, copy, modes, account}: {locale: string; cop
     {phase === 'failed' ? <p role="alert">{account.unavailable}
       <button type="button" onClick={retrySession} className="ms-2 underline">{account.retry}</button>
     </p> : signedOut ? <p>{copy.login}
-      <Link href={'/' + locale + '/login'} className="ms-2 underline">{account.login}</Link>
+      <LoginLink locale={locale} className="ms-2 underline">{account.login}</LoginLink>
     </p> : <>
       {failed && <p role="alert">{copy.error}
         <button type="button" onClick={refresh} className="ms-2 underline">{account.retry}</button>

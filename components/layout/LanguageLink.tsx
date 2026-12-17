@@ -39,7 +39,10 @@ export default function LanguageLink({href, home, label, lang, locale}: {
   const params = useSearchParams();
   const chat = params.get('chat');
   const trial = href.endsWith('/trial') && params.get('sessionId');
-  const destination = home && chat ? href + '?chat=' + encodeURIComponent(chat) + '#materials'
+  const redirect = params.get('redirect');
+  const destination = href.endsWith('/login') && redirect
+    ? href + '?redirect=' + encodeURIComponent(redirect)
+    : home && chat ? href + '?chat=' + encodeURIComponent(chat) + '#materials'
     : trial ? href + '?sessionId=' + encodeURIComponent(trial) : href;
 
   useLayoutEffect(() => {
