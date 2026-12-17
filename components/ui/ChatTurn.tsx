@@ -12,7 +12,7 @@ export default function ChatTurn({question, answer, userLabel, pendingLabel, chi
       {userLabel && <span className="sr-only">{userLabel} </span>}{question}
     </div>}
     {(answer || pendingLabel || children) && <div className="flex items-start gap-2">
-      <Image src="/logo.png" width={32} height={32} alt="" className="shrink-0"/>
+      <Image src="/logo.png" width={36} height={36} alt="" className="shrink-0"/>
       {/* 快捷回答放在正文列内，换行时也与首行文字对齐，不依赖头像宽度计算缩进。 */}
       <div className="min-w-0">
         <div ref={answer ? replyRef : undefined} className="scroll-mt-28 min-[761px]:scroll-mt-2 space-y-2 [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc">
@@ -44,7 +44,7 @@ export function ChatSkeleton({label}: {label: string}) {
       {['w-1/2', 'w-1/3', 'w-2/5', 'w-1/4', 'w-3/5', 'w-2/3'].map(width => <div key={width} className="grid w-full shrink-0 gap-4">
         <div className={`ms-auto h-10 rounded-2xl rounded-br-sm bg-brand-action/25 ${width}`}/>
         <div className="flex gap-2">
-          <div className="size-8 shrink-0 rounded-full bg-brand-muted/15"/>
+          <div className="size-9 shrink-0 rounded-full bg-brand-muted/15"/>
           <div className="grid flex-1 gap-3 py-2">
             <div className="h-3 w-5/6 rounded-full bg-brand-muted/15"/>
             <div className={`h-3 rounded-full bg-brand-muted/10 ${width}`}/>

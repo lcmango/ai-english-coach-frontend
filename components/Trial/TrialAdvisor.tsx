@@ -293,8 +293,8 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
         : <div className="trial-chat-content">
             {transcript}
             {failed && <button className={trialStyles.trialTextButton} onClick={() => send(failed, true)}>{copy.retry}</button>}
-            {/* 与 ChatTurn 正文对齐，预留 32px 头像和 gap-2；滚动定位仍只指向标题。 */}
-            <div className="ms-[calc(32px+0.5rem)]">
+            {/* 与 ChatTurn 正文对齐，预留 36px 头像和 gap-2；滚动定位仍只指向标题。 */}
+            <div className="ms-[calc(36px+0.5rem)]">
               <div ref={recommendations} className="[&_p]:mt-[7px] [&_p]:text-[color:var(--muted)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
                 {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : null}
               </div>
