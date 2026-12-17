@@ -71,3 +71,9 @@
 .booking-surface {
   background: var(--base);
 }
+
+/* 教材与试听共用。只移动圆点，保持消息行高和滚动位置稳定。 */
+@keyframes reply-wave {
+  0%, 50%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-5px); }
+}

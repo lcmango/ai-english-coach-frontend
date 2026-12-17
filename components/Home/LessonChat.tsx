@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import Markdown from 'react-markdown';
+import ChatTurn, {ChatSkeleton} from '@/components/ui/ChatTurn';
 import {ArrowRight, ArrowUp, ChevronDown, FileText, Pencil, RotateCcw} from 'lucide-react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
@@ -142,21 +142,7 @@ function Conversation({copy, trial, locale, owner, checking, input, onLogin, ini
         className={'space-y-5 pe-2 text-[15px] leading-7 wrap-anywhere ' + (turns.length || chat.recovery
           ? 'h-[clamp(16rem,40svh,24rem)] grow overflow-y-auto overscroll-contain' : 'my-auto py-2')}>
         {/* 仅恢复历史时占位。普通聊天继续使用最后一条消息的回复提示。 */}
-        {chat.recovery === 'pending' && <div className="h-full">
-          <span role="status" className="sr-only">{t.restoring}</span>
-          <div aria-hidden="true" className="flex h-full flex-col justify-around motion-safe:animate-pulse">
-            {['w-1/2', 'w-1/3'].map(width => <div key={width} className="grid gap-4">
-              <div className={`ms-auto h-10 rounded-2xl rounded-br-sm bg-brand-action/25 ${width}`}/>
-              <div className="flex gap-2">
-                <div className="size-8 shrink-0 rounded-full bg-brand-muted/15"/>
-                <div className="grid flex-1 gap-3 py-2">
-                  <div className="h-3 w-5/6 rounded-full bg-brand-muted/15"/>
-                  <div className={`h-3 rounded-full bg-brand-muted/10 ${width}`}/>
-                </div>
-              </div>
-            </div>)}
-          </div>
-        </div>}
+        {chat.recovery === 'pending' && <ChatSkeleton label={t.restoring}/>}
         {chat.recovery === 'failed' && owner && <p role="alert" className="flex h-full flex-wrap content-center justify-center ps-2 text-center text-sm">
           {t.restoreFailed}
           <button type="button" className="ms-2 font-semibold text-brand-accent underline"
@@ -170,16 +156,8 @@ function Conversation({copy, trial, locale, owner, checking, input, onLogin, ini
             {example}<ArrowUp size={16} className="shrink-0 rotate-45 text-brand-accent"/>
           </button>)}
         </div>}
-        {turns.map(({question, answer}, index) => <div key={index} className="grid gap-4">
-          {question && <p className="ms-auto max-w-[88%] rounded-2xl rounded-br-sm bg-brand-action/30 px-4 py-2 whitespace-pre-wrap">{question}</p>}
-          <div className="flex items-start gap-2">
-            <Image src="/logo.png" width={32} height={32} alt="" className="shrink-0"/>
-            <div className="min-w-0 space-y-2 [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc">
-              {answer ? <Markdown skipHtml allowedElements={['p','strong','em','ul','ol','li','br','code','blockquote']} unwrapDisallowed>{answer}</Markdown>
-                : streaming && index === turns.length - 1 && <span className="text-brand-muted motion-safe:animate-pulse">{t.thinking}</span>}
-            </div>
-          </div>
-        </div>)}
+        {turns.map(({question, answer}, index) => <ChatTurn key={index} question={question} answer={answer}
+          pendingLabel={streaming && index === turns.length - 1 ? t.thinking : undefined}/>)}
       </div>
       {failed && <p role="alert" className="text-sm text-destructive">{t.failed}</p>}
       {editing && !submitted && <p role="status" className="text-sm text-brand-accent">{t.editHint}</p>}
