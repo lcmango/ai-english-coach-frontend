@@ -27,6 +27,16 @@ step() {
 }
 exists() { docker container inspect "$1" >/dev/null 2>&1; }
 
+check_env() {
+  local key
+  for key in TEXTBOOK_API_BASE_URL TEXTBOOK_API_KEY; do
+    if ! grep -Eq "^${key}=[^[:space:]]+" frontend.env; then
+      log "请在脚本同目录的 frontend.env 配置 $key"
+      return 1
+    fi
+  done
+}
+
 # 仅清理本次创建的容器。旧容器保留原先的端口、环境和镜像引用。
 restore() {
   if [[ -n "$candidate" ]]; then docker rm -f "$candidate" || return 1; fi
@@ -85,12 +95,13 @@ create_frontend() {
     docker network create "$network" >/dev/null || docker network inspect "$network" >/dev/null
   fi
   # 先记录容器 ID，端口冲突导致启动失败时仍可精确清理。
-  candidate=$(docker create --name "$name" --restart unless-stopped --network "$network" -p 127.0.0.1:3000:3000 "$image")
+  candidate=$(docker create --name "$name" --env-file frontend.env --restart unless-stopped --network "$network" -p 127.0.0.1:3000:3000 "$image")
   docker start "$candidate"
 }
 
 deploy() {
   begin "检查部署环境"
+  check_env
   if exists "$backup"; then
     log "上次部署遗留 ${backup}，请先检查，避免覆盖可恢复的容器"
     return 1
@@ -118,6 +129,7 @@ deploy() {
 usage() {
   cat <<'HELP'
 用法：sudo bash deploy-frontend.sh [命令]
+新建容器需要同目录的 frontend.env，包含 TEXTBOOK_API_BASE_URL 和 TEXTBOOK_API_KEY，修改后执行 deploy。
   deploy   完整部署（默认），健康检查失败自动恢复原容器
   load     仅加载并核对镜像
   start    启动已有容器，不存在时从最新镜像创建
@@ -147,7 +159,10 @@ case "$action" in
   load) step 加载并核对镜像 load_image ;;
   start)
     if exists "$name"; then step 启动容器 docker start "$name"
-    else step 创建并启动容器 create_frontend; fi ;;
+    else
+      check_env
+      step 创建并启动容器 create_frontend
+    fi ;;
   stop) step 停止容器 docker stop "$name" ;;
   restart) step 重启容器 docker restart "$name" ;;
   rm) step 删除容器 docker rm -f "$name" ;;
