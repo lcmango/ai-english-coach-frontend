@@ -1,32 +1,26 @@
 'use client';
 
-import Markdown from 'react-markdown';
-import BookStatus from '@/components/Textbook/BookStatus';
+import ChatTurn, {ChatSkeleton} from '@/components/ui/ChatTurn';
 import {useTrialAdvisor} from '@/stores/useTrialAdvisor';
 import {trialStyles} from './trialStyles';
-import {Fragment, useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {ArrowDown, ArrowRight, BookOpen, Check, Headphones, MessagesSquare} from 'lucide-react';
-import {emptyNeeds, parseNeeds, type TrialCopy} from './trialUtils';
+import {ArrowDown, ArrowRight, AudioLines, Check, RotateCcw} from 'lucide-react';
+import {type TrialCopy} from './trialUtils';
 import {useTutors} from '@/stores/trialStore';
-import type {TrialBooking, TrialDraft, Tutor} from '@/types/trial';
+import type {TrialBooking, Tutor} from '@/types/trial';
 import {specialtyGoal, tutorSpecialties} from '@/components/Tutor/tutorSpecialties';
 import type {AccountMessages} from '@/i18n/messages';
 import {useAccountSession} from '@/components/Account/AccountSession';
 import AdvisorComposer from './AdvisorComposer';
 import BookingReceipt from './BookingReceipt';
-import LessonPreview from './LessonPreview';
-import MyBookings from './MyBookings';
 import TrialBookingStep from './TrialBookingStep';
-import AccountLoginDialog from '@/components/Account/AccountLoginDialog';
 import TutorMatches from './TutorMatches';
 import TrialQuotaStatus from './TrialQuotaStatus';
-import TrialBookingSummary, {TrialBookingSummarySkeleton} from './TrialBookingSummary';
+import TrialBookingSummary from './TrialBookingSummary';
 import {useTrialQuota} from './TrialQuotaProvider';
-
-type Exchange = {question?: string; user: string; advisor: string};
-type View = 'sample' | 'outline' | null;
 
 function nearChatEnd(area: HTMLDivElement, latest?: HTMLElement | null) {
   if (area.scrollHeight - area.scrollTop - area.clientHeight <= 48) return true;
@@ -44,39 +38,55 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
   const {user, phase, retrySession} = useAccountSession();
   const {result: quota, retry: refreshQuota} = useTrialQuota();
   const canBook = phase === 'ready' && (!user || (quota.phase === 'ready' && quota.data.remaining > 0));
-  const advisor = useTrialAdvisor(copy.textbook.instruction, user?.id);
-  const {book, reply, busy} = advisor;
-  const plan = reply ? (reply.ready ? reply.requirements : null) : book.restored?.requirements;
-  const planId = reply?.session_id ?? book.restored?.id;
-  const [pending, setPending] = useState<string>();
-  const [failed, setFailed] = useState<string>();
-  const [needs, setNeeds] = useState<TrialDraft>(emptyNeeds);
-  const [history, setHistory] = useState<Exchange[]>([]);
+  const advisor = useTrialAdvisor(copy, locale);
+  const {busy, failed, history, needs, restore} = advisor;
+  // 身份、额度和聊天记录并行恢复，避免先显示预约摘要再切回对话框。
+  const checking = phase === 'checking' || (phase === 'ready' && Boolean(user) && quota.phase === 'loading');
+  const loading = checking || restore === 'loading';
+  const disabled = loading || restore === 'failed' || busy;
   const [teacherChoice, setTeacherChoice] = useState<string | null>(null);
-  const [view, setView] = useState<View>(null);
-  const [scheduledTutor, setScheduledTutor] = useState<Tutor | null>(null);
+  const [selection, setSelection] = useState<{tutor: string; slot?: string}>();
+  const draftKey = advisor.id && 'trial-selection:' + advisor.id;
+  // 标签页内只缓存编号，不信任本地的老师资料或时段。恢复须同时通过会话归属和实时排期校验。
+  useEffect(() => {
+    if (!draftKey || restore !== 'ready') return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null');
+      if (typeof saved?.tutor === 'string') {
+        setTeacherChoice(saved.tutor);
+        setSelection(saved);
+      }
+    } catch { /* 禁用存储时仍可在当前页面预约。 */ }
+  }, [draftKey, restore]);
+
+  function selectSchedule(next?: typeof selection) {
+    setSelection(next);
+    if (!draftKey) return;
+    try {
+      if (next) sessionStorage.setItem(draftKey, JSON.stringify(next));
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* 存储受限不影响提交。 */ }
+  }
   const [booking, setBooking] = useState<TrialBooking | null>(null);
-  const [showBookings, setShowBookings] = useState(false);
-  const [showBookingsLogin, setShowBookingsLogin] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
   const section = useRef<HTMLElement>(null);
-  const bookingsButton = useRef<HTMLButtonElement>(null);
-  const bookingsPanel = useRef<HTMLDivElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
   const latestReply = useRef<HTMLDivElement>(null);
   const followMessage = useRef(true);
   const recommendations = useRef<HTMLDivElement>(null);
   const {audience, level, goal} = needs;
-  const ready = audience !== null && level !== null && goal !== null;
+  // 发送时用户消息会立即上屏。只有本轮成功结束后才能首次进入选老师步骤，
+  // 否则最后一个快捷选项会在 AI 回复前触发推荐、滚动和步骤切换。
+  const ready = advisor.answered && audience !== null && level !== null && goal !== null;
   const goalChoices = audience === 'child' ? [0, 1, 2, 4] : copy.goals.map((_, index) => index);
   const allTutors = result.phase === 'ready' ? result.data : [];
   const matchesGoal = (tutor: Tutor) => goal !== null && tutor.specialties.some(code => specialtyGoal(code) === goal);
   // 保留原版三张推荐卡，优先匹配学习目标，其余已上架老师仍可查看。
   const tutors = [...allTutors].sort((left, right) => Number(matchesGoal(right)) - Number(matchesGoal(left)));
   const teacher = tutors.find(tutor => tutor.id === teacherChoice) ?? tutors[0];
-  const scheduling = ready && scheduledTutor !== null;
+  const scheduledTutor = tutors.find(tutor => tutor.id === selection?.tutor);
+  const scheduling = ready && Boolean(scheduledTutor);
   const stage = booking || scheduling ? 2 : ready ? 1 : 0;
-  const prompt = !audience ? copy.hello : level === null ? copy.levelPrompt : copy.goalPrompt;
 
   useEffect(() => {
     const area = conversation.current;
@@ -88,15 +98,7 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     if (!followMessage.current) return;
     if (ready) latestReply.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});
     else area.scrollTop = area.scrollHeight;
-  }, [history, ready, scheduling, booking, reply]);
-
-  useEffect(() => {
-    // 正在跟随对话时，把展开的试听示例或大纲带入聊天视野。
-    const area = conversation.current;
-    if (view && area && !ready && followMessage.current && getComputedStyle(area).overflowY === 'auto') {
-      area.scrollTop = area.scrollHeight;
-    }
-  }, [view, ready]);
+  }, [history, ready, scheduling, booking, restore, disabled]);
 
   useEffect(() => {
     // 排期随整页滚动，进入时对齐卡片顶部；返回后在聊天滚动区定位推荐。
@@ -105,18 +107,27 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     } else if (booking) {
       if (conversation.current) conversation.current.scrollTop = 0;
       section.current?.scrollIntoView({block: 'nearest'});
-    } else if (ready && !showBookings) {
-      recommendations.current?.scrollIntoView({block: 'start'});
+    } else if (ready) {
+      // 只移动消息区，避免 scrollIntoView 连带滚动页面或外层容器。
+      const area = conversation.current;
+      const target = recommendations.current;
+      if (area && target) {
+        area.scrollTop += target.getBoundingClientRect().top - area.getBoundingClientRect().top - 8;
+      }
     }
-  }, [booking, scheduling, ready, showBookings]);
+  }, [booking, scheduling, ready, loading]);
 
-  function append(user: string, advisor = '', question?: string) {
+  function send(text: string, retry = false) {
+    if (disabled) return;
     // 在插入消息前记录滚动位置，避免新增内容把原本在底部的用户误判为正在翻历史。
     const area = conversation.current;
     followMessage.current = !area || getComputedStyle(area).overflowY !== 'auto'
       || nearChatEnd(area, ready ? latestReply.current : null);
     setShowLatest(!followMessage.current);
-    setHistory(previous => [...previous, {question, user, advisor}]);
+    // 只传公开简介。排期、可约时段及最终预约结果始终由真实业务接口提供。
+    const context = tutors.slice(0, 8).map(tutor =>
+      [tutor.name, tutorSpecialties(tutor, copy.goals), tutor.bio].filter(Boolean).join(' · ').slice(0, 420));
+    void advisor.ask(text, context, retry);
   }
 
   function jumpToLatest() {
@@ -129,96 +140,29 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     else area.scrollTop = area.scrollHeight;
     setShowLatest(false);
   }
-  function answer(update: Partial<TrialDraft>, text: string) {
-    // 快捷选项仍可独立完成预约。收齐三项后一次性发给顾问，避免每次点选都等待模型。
-    if (update.goal !== undefined && user && !book.running) void consult(text, user.id, {...needs, ...update});
-    else append(text, '', ready ? undefined : prompt);
-    setNeeds(current => ({...current, ...update}));
-    setTeacherChoice(null);
-    setView(null);
-  }
   function restart() {
+    // 退出当前会话并清除本页的排期草稿，保留后台历史和已提交的预约。
+    // 下一次发送消息时再创建新会话，避免点击后留下空记录。
     advisor.reset();
-    setFailed(undefined);
-    setNeeds(emptyNeeds);
     setTeacherChoice(null);
-    setHistory([]);
     followMessage.current = true;
     setShowLatest(false);
     setBooking(null);
-    setScheduledTutor(null);
-    setView(null);
+    selectSchedule();
   }
   function openSchedule(tutor: Tutor) {
     setTeacherChoice(tutor.id);
-    setView(null);
     setShowLatest(false);
-    setScheduledTutor(tutor);
+    selectSchedule({tutor: tutor.id});
   }
   function confirm(booking: TrialBooking) {
     // 只有收到后台回执才进入成功页，历史预约从「我的预约」查询。
     setBooking(booking);
-    setScheduledTutor(null);
-  }
-  function compare(text: string) {
-    append(text, [copy.compareIntro, ...tutors.map(tutor => [tutor.name, tutorSpecialties(tutor, copy.goals), tutor.bio].filter(Boolean).join(' · '))].join('\n'));
-  }
-
-  // 预约接口要求固定枚举。自由文本及模型返回的需求只补充能识别的字段，
-  // 无法映射的项继续由用户通过原有选项确认，不猜测外教类别。
-  async function consult(text: string, owner: string, selected = needs) {
-    if (busy || book.running) return;
-    setFailed(undefined);
-    setView(null);
-    append(text, copy.textbook.pending);
-    const index = history.length;
-    const show = (advisor: string) => setHistory(current => current.map((item, i) =>
-      i === index ? {...item, advisor} : item));
-    const context = [
-      selected.audience && copy.audiences[selected.audience === 'child' ? 0 : 1],
-      selected.level !== null && copy.levels[selected.level],
-      selected.goal !== null && copy.goals[selected.goal] !== text && copy.goals[selected.goal],
-    ].filter(Boolean).join(' · ');
-    try {
-      const result = await advisor.ask(owner, [context, text].filter(Boolean).join('\n'), show);
-      const update = parseNeeds(text);
-      if (result) {
-        const inferred = parseNeeds([result.audience, result.level, ...result.goals, result.topic].join(' '));
-        for (const key of ['audience', 'level', 'goal'] as const) {
-          if (selected[key] === null && update[key] === undefined && inferred[key] !== undefined) Object.assign(update, {[key]: inferred[key]});
-        }
-      }
-      setNeeds(current => ({...current, ...update}));
-      setTeacherChoice(null);
-    } catch {
-      show(copy.textbook.error);
-      setFailed(text);
-    }
-  }
-
-  // 本地处理真实老师和排期指令，其余消息走教材顾问的流式接口。
-  function send(text: string) {
-    if (ready && tutors.length && /区别|对比|比较|difference|compare/i.test(text)) {compare(text); return;}
-    if (/大纲|outline/i.test(text)) {append(text); setView('outline'); return;}
-    if (/试听示例|课堂片段|sample lesson|preview/i.test(text)) {append(text); setView('sample'); return;}
-    const mentioned = tutors.find(tutor => text.toLowerCase().includes(tutor.name.toLowerCase()));
-    const choice = mentioned ?? teacher;
-    if (ready && choice && /可约时间|预约|排期|\bbook(?:ing)?\b|schedule|time slot/i.test(text)) {
-      append(text); openSchedule(choice); return;
-    }
-    if (ready && choice && (mentioned || /为什么|为何|适合|why|recommend/i.test(text))) {
-      append(text, [choice.name, tutorSpecialties(choice, copy.goals), choice.bio].filter(Boolean).join('\n'));
-      return;
-    }
-    if (user) void consult(text, user.id);
-    else setPending(text);
+    selectSchedule();
   }
 
   // 直接访问旧链接也先检查额度。保留已打开的排期和成功回执，让它们处理各自的反馈。
-  if (!showBookings && !showBookingsLogin && !booking && !scheduling && !canBook) {
-    if (phase === 'checking' || (phase === 'ready' && quota.phase === 'loading')) {
-      return <TrialBookingSummarySkeleton label={copy.loading}/>;
-    }
+  if (!booking && !scheduling && !checking && !canBook) {
     const exhausted = quota.phase === 'ready' && quota.data.remaining === 0;
     if (phase === 'ready' && exhausted && user && !user.is_tutor) {
       return <TrialBookingSummary copy={copy} locale={locale} accountId={user.id}/>;
@@ -240,130 +184,147 @@ export default function TrialAdvisor({copy, account, locale}: {copy: TrialCopy; 
     </section>;
   }
 
-  const transcript = <div className="grid gap-2" role="log" aria-label={copy.advisor} aria-live="polite">
-    {history.map((message, index) => <Fragment key={index}>
-      {message.question && <p className={trialStyles.trialAdvisorBubble}>{message.question}</p>}
-      <div ref={!message.advisor && index === history.length - 1 ? latestReply : undefined}
-        className="w-fit max-w-[85%] [padding:8px_12px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere justify-self-end bg-brand-selected text-brand-accent "><span className="sr-only">{copy.you} </span>{message.user}</div>
-      {message.advisor && <div ref={index === history.length - 1 ? latestReply : undefined}
-        className={trialStyles.trialAdvisorBubble + ' trial-scroll-target [&_ol]:list-decimal [&_ul]:list-disc [&_li]:ms-5 [&_pre]:overflow-auto'}>
-        <Markdown skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>{message.advisor}</Markdown>
+  const transcript = <div className="space-y-5" role="log" aria-label={copy.advisor} aria-live="polite">
+    {history.map((message, index) => <ChatTurn key={index} question={message.user} answer={message.advisor}
+      pendingLabel={busy && index === history.length - 1 ? copy.textbook.pending : undefined}
+      userLabel={copy.you} replyRef={index === history.length - 1 ? latestReply : undefined}>
+      {index === history.length - 1 && !ready && !disabled && <div className={trialStyles.trialChips + " mt-3 [&_button]:bg-brand-selected [&_button]:font-[650]"}>
+        {!needs.audience ? copy.audiences.map(label => <button key={label} onClick={() => send(label)}>{label}<ArrowRight size={15}/></button>)
+        : needs.level === null ? copy.levels.map(label => <button key={label} onClick={() => send(label)}>{label}</button>)
+        : goalChoices.map(i => <button key={i} onClick={() => send(copy.goals[i])}>{copy.goals[i]}</button>)}
       </div>}
-    </Fragment>)}
+    </ChatTurn>)}
   </div>;
 
-  return <>
-    <AccountLoginDialog open={Boolean(pending)} onOpenChange={open => {if (!open) setPending(undefined);}}
-      title={copy.advisor} description={copy.textbook.login} closeLabel={copy.close} account={account} locale={locale}
-      onAuthenticated={account => {
-        if (pending) void consult(pending, account.id);
-        setPending(undefined);
-      }} onCloseFocus={() => conversation.current?.focus()}/>
-    <AccountLoginDialog open={showBookingsLogin} onOpenChange={setShowBookingsLogin}
-      title={copy.myBookings} description={copy.loginToView} closeLabel={copy.close}
-      account={account} locale={locale} onAuthenticated={() => {
-        setShowBookingsLogin(false);
-        setShowBookings(true);
-      }} onCloseFocus={() => {
-        // 取消时聊天区仍在原位；登录成功后把焦点移入预约面板。
-        (bookingsPanel.current ?? bookingsButton.current)?.focus({preventScroll: true});
-      }}/>
-    {showBookings ? <div ref={bookingsPanel} tabIndex={-1} className="trial-panel trial-panel-scroll">
-      <MyBookings copy={copy} account={account} locale={locale} onBack={() => setShowBookings(false)}/>
-    </div> : <section ref={section} data-scheduling={scheduling ? '' : undefined} className="trial-panel bg-brand-panel rounded-[25px] [box-shadow:0_18px_55px_var(--brand-shadow)] overflow-clip scroll-mt-[90px] max-[760px]:scroll-mt-[112px]" aria-labelledby="trial-advisor-name">
-    <header className={`flex items-center [padding:12px_clamp(17px,_3.4vw,_42px)] gap-3
-      [&_h2]:text-[17px] [&_h2]:font-[720] [&_h2]:leading-[1.2] max-[650.01px]:flex-wrap`}><span className="grid place-items-center size-9 rounded-xl bg-brand-selected text-brand-accent"><MessagesSquare size={23} aria-hidden="true"/></span>
-      <div><h2 id="trial-advisor-name">{copy.advisor}</h2></div>
-      <ol className={`flex items-center [&_li]:flex [&_li]:items-center ml-auto gap-[14px] [&_li]:gap-[5px]
-        [&_li]:text-[12px] [&_li]:text-brand-muted [&_li]:whitespace-nowrap [&_span]:grid
-        [&_span]:place-items-center [&_span]:w-[21px] [&_span]:h-[21px] [&_span]:rounded-full
-        [&_span]:bg-brand-soft [&_span]:text-[11px] [&_[data-reached=true]_span]:text-brand-on-action
-        [&_[data-reached=true]_span]:bg-brand-action [&_[aria-current]]:font-bold
-        [&_[aria-current]]:text-[color:var(--brand-accent)] max-[650.01px]:[flex-basis:100%]
-        max-[650.01px]:[margin-left:0] max-[650.01px]:justify-between`}>{copy.steps.map((label, i) => <li key={label} aria-current={i === stage ? 'step' : undefined} data-reached={i <= stage}>
-        <span>{i < stage || booking ? <Check size={12}/> : i + 1}</span>{label}</li>)}</ol>
-    </header>
+  // 无历史的新访客从服务端首帧就显示完整入口，账户和额度检查只禁用交互。
+  // 带会话编号的刷新直接使用聊天布局，避免先闪现选课入口再切换到历史消息。
+  if (!booking && !scheduling && !history.length && restore === 'ready' && !failed) {
+    return <section aria-labelledby="trial-title" aria-busy={loading}
+      className="mx-auto max-w-[800px] pt-[clamp(24px,7svh,84px)]">
+      {/* 首屏聚焦第一条消息，进入对话后再展开步骤条和历史记录。 */}
+      <header className="mb-7 text-center sm:mb-9">
+        <h1 id="trial-title" className="text-[clamp(27px,3vw,40px)] leading-tight font-semibold tracking-tight text-balance">{copy.hello}</h1>
+        <p className="mt-3 text-[15px] text-balance text-brand-muted sm:text-base">{copy.subtitle}</p>
+      </header>
+      <fieldset disabled={disabled} className="mx-auto min-w-0 max-w-[720px]">
+        <AdvisorComposer welcome copy={copy} onSend={send}/>
+        {/* 快捷回答仍发送原始翻译文案，保证中英文学习对象识别一致。 */}
+        <div className="mt-5 flex flex-wrap justify-center gap-2 sm:gap-3">
+          {copy.audiences.map(label => <button key={label} type="button" onClick={() => send(label)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-line px-4 text-sm hover:border-brand-accent hover:bg-brand-panel motion-safe:transition-colors">
+            {label}<ArrowRight size={15} aria-hidden="true" className="text-brand-muted"/>
+          </button>)}
+        </div>
+      </fieldset>
+      {/* 复用教材封面，固定图片区域避免解码时布局跳动。卡片展示简短说明，点击后发送完整的场景需求。 */}
+      <div className="mt-9 pb-6 sm:mt-12">
+        <h2 className="mb-4 text-base font-semibold">{copy.scenarioTitle}</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {(['everyday', 'workplace', 'travel'] as const).map(key => {
+            const item = copy.scenarios[key];
+            return <button key={key} type="button" disabled={disabled} onClick={() => send(item.message)}
+              className="group flex items-center gap-4 text-left sm:flex-col sm:items-stretch sm:gap-3">
+              <span className="relative block h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-brand-soft sm:h-32 sm:w-full">
+                <Image src={`/images/cover-${key}.webp`} alt="" fill sizes="(max-width: 639px) 96px, 256px"
+                  className="object-cover saturate-65 motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-enabled:group-hover:scale-105 dark:brightness-80"/>
+              </span>
+              <span className="flex-1">
+                <span className="flex items-center justify-between gap-2 font-semibold">{item.title}<ArrowRight size={16} aria-hidden="true" className="text-brand-muted"/></span>
+                <span className="mt-1 block text-sm leading-relaxed text-brand-muted">{item.description}</span>
+              </span>
+            </button>;
+          })}
+        </div>
+      </div>
+    </section>;
+  }
 
-    {/* 排期沿用卡片外观，内容随页面展开，方便查看完整月历。 */}
-    <div ref={conversation} className={scheduling ? undefined : booking ? 'trial-panel-scroll' : 'trial-panel-scroll trial-chat-scroll'}
-      tabIndex={stage !== 2 ? -1 : undefined} onScroll={event => {
-        if (showLatest && nearChatEnd(event.currentTarget, ready ? latestReply.current : null)) setShowLatest(false);
-      }}>
-      {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale}
-        onRestart={canBook ? restart : undefined}/>
-      : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
-        locale={locale} copy={copy} account={account} onBack={() => {setScheduledTutor(null); retry();}} onBooked={confirm}/>
-      : <div className="trial-chat-content">
-          {history.length === 0 && <div className={`grid [grid-template-columns:1.4fr_1fr] min-h-[172px] border border-brand-line bg-brand-soft rounded-[18px]
-            overflow-hidden [&>div:first-child]:[padding:clamp(14px,_2vw,_24px)] [&>div:first-child]:self-center
-            [&_h3]:text-[clamp(20px,_2.35vw,_30px)] [&_h3]:font-[680] [&_h3]:leading-[1.2]
-            [&_h3]:[margin:12px_0_8px] [&_h3]:text-balance [&_p]:text-brand-muted [&_p]:text-[14px]
-            max-[650.01px]:[grid-template-columns:1.5fr_.8fr] max-[650.01px]:min-h-[150px]`}>
-            <div><span className="grid place-items-center size-[34px] rounded-[11px] text-brand-muted bg-brand-panel"><Headphones size={20}/></span><h3>{copy.hello}</h3><p>{copy.introText}</p></div>
-            <div className="[background:linear-gradient(90deg,var(--surface-soft),transparent_32%),url('/images/portrait-conversation.webp')_center_34%_/_cover]" aria-hidden="true"/></div>}
-          {history.length > 0 && transcript}
-          {failed && user && <button className={trialStyles.trialTextButton} onClick={() => consult(failed, user.id)}>{copy.retry}</button>}
-          {planId && plan && !busy && !failed && <section className="my-3 grid gap-2 rounded-2xl bg-brand-soft p-4 text-sm">
-            <h3 className="text-lg font-semibold">{plan.topic}</h3>
-            <p>{plan.audience} · {plan.level} · {plan.chapter_count} {copy.textbook.lessons}</p>
-            <p>{plan.goals.join(' · ')}</p>
-            {reply?.estimate && <p className="text-brand-muted">{copy.textbook.estimate} {reply.estimate.pages} {copy.textbook.pages} · {reply.estimate.generation_minutes} {copy.textbook.minutes}</p>}
-            {user && (!book.job || book.job.status === 'failed') && <button className={trialStyles.trialPrimary + ' justify-self-start'}
-              onClick={() => book.generate(user.id, {id: planId, title: plan.topic})}>
-              {book.job || book.error === 'submit' ? copy.retry : copy.textbook.generate}
-            </button>}
-          </section>}
-          <BookStatus book={book} copy={copy.textbook}/>
-          <div ref={recommendations} className="trial-scroll-target [&_p]:mt-[7px] [&_p]:text-[color:var(--muted)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
-            {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : history.length > 0 && !busy && <h3>{prompt}</h3>}
-          </div>
-          {!ready && !busy && <div className={trialStyles.trialChips + " " + "mt-3 [&_button]:bg-brand-selected [&_button]:font-[650]"}>
-            {!needs.audience ? copy.audiences.map((label, i) => <button key={label} onClick={() => answer({audience: i === 0 ? 'child' : 'adult'}, label)}>{label}<ArrowRight size={15}/></button>)
-            : needs.level === null ? copy.levels.map((label, i) => <button key={label} onClick={() => answer({level: i}, label)}>{label}</button>)
-            : goalChoices.map(i => <button key={i} onClick={() => answer({goal: i}, copy.goals[i])}>{copy.goals[i]}</button>)}
-          </div>}
-          {ready && <>
-            {result.phase === 'loading' && <p className="my-4" role="status">{copy.loading}</p>}
-            {result.phase === 'failed' && <div className="my-4">
-              <p role="alert">{copy.unavailable}</p>
-              <button type="button" className={trialStyles.trialTextButton} onClick={retry}>{copy.retry}</button>
-            </div>}
-            {result.phase === 'ready' && (teacher
-              ? <TutorMatches tutors={tutors} selected={teacher.id} onSelect={setTeacherChoice} copy={copy} matchesGoal={matchesGoal}/>
-              : <p className="my-4">{copy.tutorsEmpty}</p>)}
-            <div className="mb-[18px] flex flex-wrap items-center gap-[10px]">
-              {teacher && <>
-                <button type="button" className={trialStyles.trialPrimary} onClick={() => openSchedule(teacher)}>{copy.book}<ArrowRight size={17}/></button>
-                <button type="button" className={trialStyles.trialTextButton} onClick={() => compare(copy.compare)}>{copy.compare}</button>
-              </>}
-              <button type="button" className={trialStyles.trialTextButton} disabled={busy} onClick={restart}>{copy.startOver}</button>
+  return <>
+    <header className="mb-5 text-center">
+      <h1 className="text-balance text-[clamp(25px,3vw,32px)] leading-[1.12] font-semibold tracking-[-.04em]">{copy.title}</h1>
+      <p className="mt-2 text-sm text-balance text-brand-muted">{copy.subtitle}</p>
+    </header>
+    <ol className="mx-auto mb-5 flex w-full max-w-md shrink-0 items-center text-xs sm:mb-7 sm:text-sm">
+      {copy.steps.map((label, i) => <li key={label} aria-current={i === stage ? 'step' : undefined}
+        className={`flex items-center gap-1.5 text-brand-muted aria-[current=step]:font-bold aria-[current=step]:text-brand-accent
+          not-first:flex-1 not-first:before:mx-1 not-first:before:h-px not-first:before:flex-1 sm:not-first:before:mx-3
+          ${i <= stage ? 'before:bg-brand-action' : 'before:bg-brand-line'}`}>
+        <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold sm:size-7
+          ${i <= stage ? 'bg-brand-action text-brand-on-action' : 'bg-brand-soft'}`}>
+          {i < stage || booking ? <Check size={15}/> : i + 1}
+        </span>
+        {label}
+      </li>)}
+    </ol>
+    <section ref={section} data-scheduling={scheduling ? '' : undefined}
+      className="trial-panel overflow-clip rounded-3xl bg-brand-panel shadow-[0_14px_48px_var(--brand-shadow)] scroll-mt-[90px] max-[760px]:scroll-mt-[112px]"
+      aria-labelledby="trial-advisor-name">
+      <header className="flex flex-wrap items-center gap-3 px-[clamp(17px,3.4vw,42px)] py-3 [&_button]:ml-auto">
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-brand-action text-brand-on-action">
+          <AudioLines size={19}/>
+        </span>
+        <h2 id="trial-advisor-name" className="font-semibold">{copy.advisor}</h2>
+        {/* 仅聊天阶段提供重开入口，避免在确认时段或查看回执时误清选择。 */}
+        {stage !== 2 && (history.length > 0 || (loading && advisor.id)) && <button type="button" disabled={loading || busy} onClick={restart}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-brand-muted hover:bg-brand-soft hover:text-brand-accent">
+          <RotateCcw size={15} aria-hidden="true"/>{copy.startOver}
+        </button>}
+      </header>
+
+      {/* 排期沿用卡片外观，内容随页面展开，方便查看完整月历。 */}
+      <div ref={conversation} className={scheduling ? undefined : booking ? 'trial-panel-scroll' : 'trial-panel-scroll trial-chat-scroll'}
+        tabIndex={stage !== 2 ? -1 : undefined} onScroll={event => {
+          if (showLatest && nearChatEnd(event.currentTarget, ready ? latestReply.current : null)) setShowLatest(false);
+        }}>
+        {booking ? <BookingReceipt booking={booking} copy={copy} locale={locale}
+          onRestart={canBook ? restart : undefined}/>
+        : scheduledTutor && ready ? <TrialBookingStep key={scheduledTutor.id} tutor={scheduledTutor} needs={{audience, level, goal}}
+          slotId={selection?.slot} onSlotChange={slot => selectSchedule({tutor: scheduledTutor.id, slot})}
+          locale={locale} copy={copy} account={account} onBack={() => {selectSchedule(); retry();}} onBooked={confirm}/>
+        : loading ? <div className="trial-chat-content h-full overflow-hidden"><ChatSkeleton label={copy.loading}/></div>
+        : restore === 'failed' ? <div className="trial-chat-content grid gap-3">
+            <p role="alert">{copy.chatRestoreError}</p>
+            <div className="flex flex-wrap gap-4">
+              <button className={trialStyles.trialPrimary} onClick={advisor.retryRestore}>{copy.retry}</button>
+              <button className={trialStyles.trialTextButton} onClick={restart}>{copy.startOver}</button>
             </div>
-          </>}
-          <div className={`flex items-center [&_button]:flex [&_button]:items-center flex-wrap gap-[10px]
-            [&_button]:justify-center [&_button]:gap-[7px] [&_button]:[padding:9px_15px] [&_button]:rounded-full
-            [&_button]:bg-brand-soft [&_button]:text-[color:var(--ink)] [&_button]:text-[14px]
-            [&_button:hover]:bg-brand-selected [&_[aria-expanded=true]]:bg-brand-selected mt-3`}>
-            <button aria-expanded={view === 'sample'} onClick={() => setView(view === 'sample' ? null : 'sample')}><Headphones size={16}/>{copy.sample}</button>
-            <button aria-expanded={view === 'outline'} onClick={() => setView(view === 'outline' ? null : 'outline')}><BookOpen size={16}/>{copy.outline}</button>
           </div>
-          {view === 'outline' && plan?.key_points.length ? <ul className="my-3 list-inside list-disc rounded-xl bg-brand-soft p-4">
-            {plan.key_points.map((point, index) => <li key={index}>{point}</li>)}
-          </ul> : view && <LessonPreview view={view} copy={copy} needs={needs} tutorName={ready ? teacher?.name : undefined}/>}
+        : <div className="trial-chat-content">
+            {transcript}
+            {failed && <button className={trialStyles.trialTextButton} onClick={() => send(failed, true)}>{copy.retry}</button>}
+            {/* 与 ChatTurn 正文对齐，预留 32px 头像和 gap-2；滚动定位仍只指向标题。 */}
+            <div className="ms-[calc(32px+0.5rem)]">
+              <div ref={recommendations} className="[&_p]:mt-[7px] [&_p]:text-[color:var(--muted)] [&_h3]:text-[clamp(19px,_2.15vw,_27px)] [&_h3]:font-bold [&_h3]:[margin:12px_0_4px] [&_p]:text-[14px]" aria-live="polite">
+                {ready ? <><h3>{copy.matchLabel}</h3><p>{copy.recommend}</p></> : null}
+              </div>
+              {ready && <>
+                {selection && result.phase === 'ready' && !scheduledTutor && <p role="status">{copy.tutorUnavailable}</p>}
+                {result.phase === 'loading' && <p className="my-4" role="status">{copy.loading}</p>}
+                {result.phase === 'failed' && <div className="my-4">
+                  <p role="alert">{copy.unavailable}</p>
+                  <button type="button" className={trialStyles.trialTextButton} onClick={retry}>{copy.retry}</button>
+                </div>}
+                {result.phase === 'ready' && (teacher
+                  ? <TutorMatches tutors={tutors} selected={teacher.id} onSelect={setTeacherChoice} copy={copy} matchesGoal={matchesGoal}/>
+                  : <p className="my-4">{copy.tutorsEmpty}</p>)}
+                <div className="mb-[18px] flex flex-wrap items-center gap-[10px]">
+                  {teacher && <>
+                    <button type="button" className={trialStyles.trialPrimary} disabled={disabled} onClick={() => openSchedule(teacher)}>{copy.book}<ArrowRight size={17}/></button>
+                    <button type="button" className={trialStyles.trialTextButton} disabled={disabled} onClick={() => send(copy.compare)}>{copy.compare}</button>
+                  </>}
+                </div>
+              </>}
+            </div>
+        </div>}
+      </div>
+      {stage !== 2 && <div className="trial-chat-footer relative">
+          {showLatest && <button type="button"
+            className="trial-chat-latest absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-line bg-brand-panel px-3 py-2 text-xs font-semibold text-brand-accent shadow-sm hover:bg-brand-selected"
+            onClick={jumpToLatest}><ArrowDown size={14} aria-hidden="true"/>{copy.backToLatest}</button>}
+          <fieldset disabled={disabled}>
+            <AdvisorComposer key={advisor.id} copy={copy} onSend={send}/>
+          </fieldset>
       </div>}
-    </div>
-    {stage !== 2 && <div className="trial-chat-footer relative">
-        {showLatest && <button type="button"
-          className="trial-chat-latest absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-line bg-brand-panel px-3 py-2 text-xs font-semibold text-brand-accent shadow-sm hover:bg-brand-selected"
-          onClick={jumpToLatest}><ArrowDown size={14} aria-hidden="true"/>{copy.backToLatest}</button>}
-        <fieldset disabled={busy || book.running}>
-          <AdvisorComposer copy={copy} locale={locale} onSend={send}/>
-        </fieldset>
-        <button ref={bookingsButton} type="button" className={trialStyles.trialTextButton + ' mt-1'} onClick={() => {
-          // 已确认登录才切换页面；其余状态由弹窗重新核对会话。
-          if (phase === 'ready' && user) setShowBookings(true);
-          else setShowBookingsLogin(true);
-        }}>{copy.myBookings}</button>
-    </div>}
-  </section>}
+    </section>
   </>;
 }

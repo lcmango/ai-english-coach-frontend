@@ -35,9 +35,12 @@ function rememberPosition(destination: string) {
 export default function LanguageLink({href, home, label, lang, locale}: {
   href: string; home: boolean; label: string; lang: string; locale: string;
 }) {
-  // 语言切换只带上首页对话编号，避免把其他页面的参数传给目标地址。
-  const chat = useSearchParams().get('chat');
-  const destination = home && chat ? href + '?chat=' + encodeURIComponent(chat) + '#materials' : href;
+  // 两个顾问只保留自己页面的会话编号。
+  const params = useSearchParams();
+  const chat = params.get('chat');
+  const trial = href.endsWith('/trial') && params.get('sessionId');
+  const destination = home && chat ? href + '?chat=' + encodeURIComponent(chat) + '#materials'
+    : trial ? href + '?sessionId=' + encodeURIComponent(trial) : href;
 
   useLayoutEffect(() => {
     if (!home) return;

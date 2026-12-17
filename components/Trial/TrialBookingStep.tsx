@@ -16,8 +16,9 @@ import {useTrialQuota} from './TrialQuotaProvider';
 import TutorAvatar from './TutorAvatar';
 
 // 独立预约步骤负责读取排期和提交。月历仅展示接口数据，登录时继续保留同一时段。
-export default function TrialBookingStep({tutor, needs, locale, copy, account, onBack, onBooked}: {
+export default function TrialBookingStep({tutor, needs, locale, copy, account, onBack, onBooked, slotId, onSlotChange}: {
   tutor: Tutor; needs: TrialNeeds; locale: string; copy: TrialCopy; account: AccountMessages;
+  slotId?: string; onSlotChange: (id?: string) => void;
   onBack: () => void; onBooked: (booking: TrialBooking) => void;
 }) {
   const {result, retry} = useAvailability(tutor.id);
@@ -33,7 +34,9 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
     Boolean(accountId && !quotaNeedsLogin && (quota.phase !== 'ready' || quotaExhausted));
   const confirmButton = useRef<HTMLButtonElement>(null);
   const submissionScope = useRef(0);
-  const [selected, setSelected] = useState<TrialSlot | null>(null);
+  // 刷新或切换语言后，只允许从这位老师最新的可约列表恢复时段，不自动提交。
+  const selected = result.phase === 'ready' ? result.data.find(slot => slot.id === slotId) ?? null : null;
+  const unavailable = slotId && result.phase === 'ready' && !selected;
   const [showLogin, setShowLogin] = useState(false);
   const [notice, setNotice] = useState<'expired' | 'bookingError' | null>(null);
   const [quotaConflictAccount, setQuotaConflictAccount] = useState<string>();
@@ -44,13 +47,13 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
   }, [accountId]);
 
   function choose(slot: TrialSlot | null) {
-    setSelected(slot);
+    onSlotChange(slot?.id);
     setNotice(null);
   }
 
   function refreshSlots() {
     // 预约被占用或开始时间已过，清除旧 UUID 后重新请求。
-    setSelected(null);
+    onSlotChange();
     setNotice('expired');
     retry();
   }
@@ -108,7 +111,7 @@ export default function TrialBookingStep({tutor, needs, locale, copy, account, o
       {quotaExhausted && <Link className={trialStyles.trialTextButton + ' mt-2'}
         href={'/' + locale + '/bookings'}>{copy.myBookings}</Link>}
     </div>}
-    {notice && <p role="alert">{copy[notice]}</p>}
+    {(notice || unavailable) && <p role="alert">{copy[notice ?? 'expired']}</p>}
     {result.phase === 'loading' && <p role="status">{copy.loading}</p>}
     {result.phase === 'failed' && <>
       <p role="alert">{result.status === 404 ? copy.tutorUnavailable : copy.unavailable}</p>

@@ -30,6 +30,4 @@ export const trialStyles = {
   trialTextButton: `flex items-center w-fit gap-[6px] text-[color:var(--brand-accent)] text-[14px] font-[650] py-[6px]
     hover:underline`,
   trialBody: `[padding:clamp(19px,_3.4vw,_42px)]`,
-  trialAdvisorBubble: `w-fit max-w-[85%] [padding:9px_14px] rounded-[15px] text-[14px] whitespace-pre-line wrap-anywhere
-    bg-brand-soft `,
 };

@@ -59,6 +59,9 @@ export const emptyNeeds: TrialDraft = {audience: null, level: null, goal: null};
 const levels = [/零基础|初学|入门|beginner|just starting|starting from scratch|new to english/i, /有一点|有点基础|有基础|基础交流|简单交流|basic|some english/i, /进阶|中级|高级|流利|intermediate|advanced/i];
 const goals = [/日常|口语|开口|对话|conversation|speaking/i, /发音|音标|pronunciation/i, /听力|listening/i, /职场|工作|商务|business|workplace/i, /旅行|旅游|travel/i, /面试|interview/i];
 export function parseNeeds(text: string): Partial<TrialDraft> {
+  // 英文水平选项含 conversation，不能把水平误记成口语目标。
+  if (text === 'Basic conversations') return {level: 1};
+  if (text === 'Ready to advance') return {level: 2};
   const update: Partial<TrialDraft> = {};
   if (/家长|孩子|儿童|child|parent|kid/i.test(text)) update.audience = 'child';
   else if (/成人|自己学|我自己|adult|myself/i.test(text)) update.audience = 'adult';

@@ -23,9 +23,9 @@ export default function TrialSchedule({slots, selected, locale, copy, disabled, 
     }
     return days;
   }, [slots]);
-  // 父组件仅在接口返回非空时挂载月历；刷新结果时重新基于首个可约日初始化。
-  const [day, setDay] = useState(() => dateKey(start(slots[0])));
-  const [month, setMonth] = useState(() => start(slots[0]));
+  // 父组件仅在接口返回非空时挂载月历；优先定位恢复的时段。
+  const [day, setDay] = useState(() => dateKey(start(selected ?? slots[0])));
+  const [month, setMonth] = useState(() => start(selected ?? slots[0]));
   const [expanded, setExpanded] = useState(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const {start: monthStart, offset: firstOffset, days: monthDays} = calendarMonth(month);

@@ -6,61 +6,93 @@
   padding: 0 clamp(17px, 3.4vw, 42px) 12px;
 }
 
-.trial-chat-latest {
-  display: none;
+/* 仅聊天时让页面脱离文档滚动，避免恢复历史或定位推荐把整页带走。
+   欢迎页、排期和窄屏回执仍可随文档展开。 */
+.trial-page:has(.trial-chat-scroll) {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: clip;
 }
 
-/* 桌面聊天时限制卡片高度，让步骤条和输入框留在原位。
-   进入排期后解除整页高度约束，展开的月历随页面滚动。 */
+.trial-main:has(.trial-chat-scroll),
+.trial-panel:has(.trial-chat-scroll) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.trial-page > header,
+.trial-main > header,
+.trial-panel > header,
+.trial-chat-footer {
+  flex-shrink: 0;
+}
+
+.trial-chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 52%, var(--surface)) transparent;
+  scrollbar-gutter: stable;
+}
+
+.trial-chat-latest {
+  display: inline-flex;
+}
+
+/* 矮屏收起重复的页面标题，给消息和输入框留出空间。 */
+@media (max-height: 700px) {
+  .trial-main:has(.trial-chat-scroll) {
+    padding-block: 8px;
+  }
+
+  .trial-main:has(.trial-chat-scroll) > header {
+    display: none;
+  }
+
+  .trial-main:has(.trial-chat-scroll) > ol {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-height: 480px) {
+  .trial-main:has(.trial-chat-scroll) > ol {
+    display: none;
+  }
+
+  .trial-panel:has(.trial-chat-scroll) > header {
+    padding-block: 4px;
+  }
+}
+
+/* 桌面回执保留原有的面板内滚动。 */
 @media (min-width: 761px) and (min-height: 640px) {
-  .trial-page:not(:has(.trial-panel[data-scheduling])) {
+  .trial-page:has(.trial-panel-scroll:not(.trial-chat-scroll)) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
     overflow: clip;
   }
 
-  .trial-page:not(:has(.trial-panel[data-scheduling])) .trial-main,
-  .trial-panel:not(.trial-panel-scroll, [data-scheduling]) {
+  .trial-main:has(.trial-panel-scroll:not(.trial-chat-scroll)),
+  .trial-panel:has(.trial-panel-scroll:not(.trial-chat-scroll)) {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
   }
 
-  .trial-page > header,
-  .trial-main > header,
-  .trial-panel > header,
-  .trial-chat-footer {
-    flex-shrink: 0;
-  }
-
-  .trial-panel-scroll {
+  .trial-panel-scroll:not(.trial-chat-scroll) {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-  }
-
-  /* 只弱化桌面聊天的滚动条，保留可拖动的滑块与系统高对比度支持。 */
-  .trial-chat-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--muted) 52%, var(--surface)) transparent;
-    scrollbar-gutter: stable;
-  }
-
-  .trial-chat-latest {
-    display: inline-flex;
-  }
-
-  .trial-scroll-target {
-    scroll-margin-top: 8px;
-  }
-}
-
-/* 窄屏或矮屏顺着页面滚动，跳到聊天内容时为吸顶导航留出位置。 */
-@media (max-width: 760px), (max-height: 639px) {
-  .trial-scroll-target {
-    scroll-margin-top: 112px;
   }
 }

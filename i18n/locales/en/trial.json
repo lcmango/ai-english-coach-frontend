@@ -25,12 +25,15 @@
     "background": "Generation continues if you leave. Return here to check progress.",
     "refresh": "Refresh progress",
     "login": "Sign in to create textbooks and view your history.",
-    "instruction": "Reply in English and tailor an English textbook to these trial lesson needs."
+    "instruction": "You are an English trial lesson advisor. Reply briefly in English. Ask for learner, level and goal one at a time, skipping known details. Then briefly explain the match and guide the learner to choose a tutor and time below. Use only the tutor details on the next line. Never invent availability or booking results. Do not volunteer outlines or samples. Never offer or generate textbooks, mention PDFs, page counts, generation times or confirmation. Redirect textbook requests to trial lessons. The learner message follows."
   },
+  "chatRedirect": "I can help you choose a tutor and book a trial. Tell me your goals or ask how the tutors compare.",
+  "chatRestoreError": "Could not restore this chat. Use the original browser and account or start over.",
+  "chatRateLimit": "Too many messages. Please try again shortly.",
   "entry": "Book a free trial",
   "home": "Back to home",
   "title": "Find your English tutor",
-  "subtitle": "Tell us your goals and choose a class to try.",
+  "subtitle": "Tell me your goals and I’ll help you find a tutor.",
   "advisor": "Lesson advisor",
   "backToLatest": "Back to latest",
   "steps": [
@@ -38,7 +41,7 @@
     "Your tutor",
     "Your trial"
   ],
-  "hello": "Welcome! Is this lesson for a child or for yourself?",
+  "hello": "What kind of tutor are you looking for?",
   "audiences": [
     "For my child",
     "For myself"
@@ -58,10 +61,28 @@
     "Travel English",
     "Interview English"
   ],
-  "introText": "You can also type a request, such as “I’m an adult beginner looking for business English”.",
+  "scenarioTitle": "Start with a scenario",
+  "scenarios": {
+    "everyday": {
+      "title": "Everyday English",
+      "description": "Start a chat and keep it going.",
+      "message": "Please suggest a tutor for everyday English conversation. Look for someone who can adapt to the learner’s level and give feedback on starting a chat, asking follow-up questions and sharing stories."
+    },
+    "workplace": {
+      "title": "English at work",
+      "description": "Speak clearly in meetings and team discussions.",
+      "message": "Please suggest a tutor for workplace English who can simulate meetings and give feedback on sharing progress, clarifying requests and disagreeing politely."
+    },
+    "travel": {
+      "title": "Travel English",
+      "description": "Ask for directions, order meals and check in.",
+      "message": "Please suggest a travel English tutor who uses role-play to practise asking for directions, ordering meals, checking in and getting help when plans change."
+    }
+  },
+  "inputExample": "I can handle everyday conversations, but I’d like to speak up in meetings…",
   "input": "Tell me what you need, or ask about a tutor…",
   "send": "Send",
-  "recommend": "Choose a tutor to see available times, or listen to a sample lesson.",
+  "recommend": "Choose a tutor to see available times.",
   "matchLabel": "Recommended tutors",
   "selected": "Selected",
   "reason": "Closest to your goal",
@@ -69,13 +90,8 @@
   "compare": "Compare tutors",
   "compareIntro": "Here are the tutors’ practice areas.",
   "help": "Tell me your goals, or use the buttons to compare tutors, preview a sample, see an outline or choose a time.",
-  "startOver": "Change my goals",
-  "sample": "Preview a lesson",
+  "startOver": "Start over",
   "outline": "View lesson outline",
-  "sampleNote": "Example dialogue · device narration",
-  "listen": "Play English sample",
-  "stop": "Stop audio",
-  "speechError": "Audio is unavailable. You can read the dialogue above.",
   "outlineTitle": "Your trial lesson outline",
   "outlineSample": "Sample lesson outline",
   "outlineSteps": [
@@ -137,9 +153,6 @@
   "you": "You",
   "summary": "Learning goals",
   "slotLabel": "Trial time",
-  "mic": "Voice input",
-  "micStop": "Stop voice input",
-  "micError": "Voice input is unavailable. Please type your message.",
   "loginToBook": "Sign in to confirm your booking",
   "loginAndContinue": "Sign in to continue",
   "loginToBookNote": "Your tutor and time selection will be kept. Sign in, then confirm your booking.",
