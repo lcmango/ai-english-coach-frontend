@@ -153,26 +153,26 @@ export default function LessonDemo({copy, locale, trial, account}: {
   // 与首页导航共享当前会话，只在已确认没有会话时提示登录生成。
   const downloadNote = user ? copy.downloadSignedIn : phase === 'ready' ? copy.downloadSignedOut : null;
 
-  return <section id="materials" className="mx-auto grid w-full max-w-6xl gap-5"
+  return <section id="materials" className="grid w-full gap-5"
     aria-labelledby="materials-title">
     <div className="text-center">
       <h2 id="materials-title" className="text-balance text-[clamp(28px,3.4vw,44px)] font-bold leading-tight tracking-tight">{copy.title}</h2>
     </div>
     {/* 两个入口分别保存草稿，切换时不卸载正在收取流式回复的对话。 */}
     <Tabs.Root value={mode} onValueChange={setMode} className="grid min-w-0 gap-6">
-      <Tabs.List aria-labelledby="materials-title" className="mx-auto flex max-w-full rounded-xl border border-brand-line bg-brand-panel p-1 shadow-sm">
+      <Tabs.List aria-labelledby="materials-title" className="mx-auto inline-grid max-w-full grid-cols-2 gap-1 rounded-lg bg-brand-soft p-1">
         {(['chat', 'form'] as const).map(mode => {
           const Icon = mode === 'chat' ? MessageCircleMore : SlidersHorizontal;
           return <Tabs.Trigger key={mode} value={mode}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold text-brand-muted transition-colors hover:text-brand-accent data-[state=active]:bg-brand-action data-[state=active]:text-brand-on-action sm:px-8 sm:text-base">
-            <Icon size={17}/>{copy.advisor[mode]}
+            className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-4 text-sm font-medium text-brand-muted outline-none transition-colors hover:text-brand-accent focus-visible:outline-none data-[state=active]:bg-brand-panel data-[state=active]:font-semibold data-[state=active]:text-brand-accent data-[state=active]:shadow-xs sm:px-5">
+            <Icon size={15}/>{copy.advisor[mode]}
           </Tabs.Trigger>;
         })}
       </Tabs.List>
       <Tabs.Content value="chat" forceMount className="min-w-0 data-[state=inactive]:hidden">
         <LessonChat copy={copy} account={account} trial={trial} locale={locale}/>
       </Tabs.Content>
-      <Tabs.Content value="form" forceMount className="mx-auto grid w-full max-w-4xl gap-5 data-[state=inactive]:hidden">
+      <Tabs.Content value="form" forceMount className="grid w-full gap-5 data-[state=inactive]:hidden">
         <div className="text-center">
           <p className="mx-auto max-w-2xl text-balance leading-relaxed text-brand-muted">{copy.description}</p>
           {downloadNote && <p className="mt-2 flex justify-center items-start gap-2 text-sm text-brand-muted">

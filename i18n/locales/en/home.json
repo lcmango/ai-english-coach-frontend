@@ -46,8 +46,8 @@
   },
   "lessonBuilder": {
     "advisor": {
-      "chat": "AI chat",
-      "form": "Use a form",
+      "chat": "Guided chat",
+      "form": "Custom setup",
       "restart": "Start over",
       "welcome": "What would you like to practise?",
       "hint": "Tell me who’s learning and when they use English. Pick an example to edit before sending.",

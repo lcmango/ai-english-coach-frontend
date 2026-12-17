@@ -46,8 +46,8 @@
   },
   "lessonBuilder": {
     "advisor": {
-      "chat": "AI 对话定制",
-      "form": "表单定制",
+      "chat": "聊聊定制",
+      "form": "自选设置",
       "restart": "重新开始",
       "welcome": "这次想练什么？",
       "hint": "说说谁在学英语、想在哪些场景用。选一个例子也可以，发送前还能改。",
