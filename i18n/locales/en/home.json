@@ -1,10 +1,10 @@
 {
-  "title": "AI-tailored English lessons",
-  "description": "English lessons for children, teens and adults, tailored to their level, goals and interests.",
+  "title": "AI-tailored language lessons",
+  "description": "Lessons tailored to your level, goals and interests. Currently available for English learners only.",
   "materials": "Lessons",
   "teachers": "Tutors",
   "eyebrow": "BUILT AROUND YOUR GOALS",
-  "headline": "AI-tailored English lessons",
+  "headline": "AI-tailored language lessons",
   "cta": "Create a lesson",
   "moreTutors": "More tutors",
   "watchTutor": "Meet {name}",
@@ -15,7 +15,7 @@
   "teacherEmpty": "No tutors are listed yet.",
   "teacherUnavailable": "Unable to load tutors right now.",
   "teacherRetry": "Try again",
-  "tagline": "English lessons for children, teens and adults, tailored to their level, goals and interests.",
+  "tagline": "Lessons tailored to your level, goals and interests. Currently available for English learners only.",
   "teacherTagline": "Want to practise conversation, work on pronunciation, or prepare for an interview? See what each tutor specialises in.",
   "deckLabel": "Sample lesson covers",
   "deckDownload": "Download lesson",
@@ -36,11 +36,11 @@
       "detail": "Primary · Full sentences"
     },
     "workplace": {
-      "title": "Workplace English",
+      "title": "Workplace Communication",
       "detail": "Workplace topic"
     },
     "travel": {
-      "title": "Travel English",
+      "title": "Travel Conversations",
       "detail": "Travel topic"
     }
   },
@@ -75,7 +75,7 @@
       "clear": "Clear this conversation and start over?",
       "editHint": "Describe your changes in the message box."
     },
-    "title": "Create your own English lesson",
+    "title": "Create your own lesson",
     "description": "Choose a learner and their current level, then tell us what they want to practise and what interests them.",
     "audienceLabel": "Who is it for?",
     "chooseAudience": "Choose a learner group",
@@ -84,7 +84,7 @@
       "teen": "Teens",
       "adult": "Adults"
     },
-    "levelLabel": "English level",
+    "levelLabel": "Language level",
     "chooseLevel": "Choose a level",
     "levels": {
       "beginner": "Complete beginner",
@@ -138,7 +138,7 @@
         "image_pages": "Full-page art"
       },
       "standard": "Text with illustrations",
-      "illustrated": "Illustrated pages, higher cost",
+      "illustrated": "Illustrated pages",
       "figures": "Illustrations",
       "figureOptions": {
         "auto": "As needed",

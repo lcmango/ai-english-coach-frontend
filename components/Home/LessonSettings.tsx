@@ -1,6 +1,6 @@
 import {useEffect, useId, useState} from 'react';
 import {Tabs} from 'radix-ui';
-import {Check, ChevronDown, Minus, Plus, SlidersHorizontal, X} from 'lucide-react';
+import {ChevronDown, Minus, Plus, SlidersHorizontal, X} from 'lucide-react';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select} from '@/components/ui/select';
@@ -57,18 +57,6 @@ function Points({copy, points, change}: {copy: Copy; points: string[]; change: (
   </div>;
 }
 
-// 用两种版式的缩略示意区分模式，不将示意图作为实际教材预览。
-function PageSample({art}: {art: boolean}) {
-  return <span aria-hidden="true" className="relative grid h-14 w-11 shrink-0 content-start gap-1 overflow-hidden rounded-md border border-brand-line bg-brand-panel p-1.5 shadow-sm">
-    <span className="h-1 w-4/5 rounded-full bg-brand-accent"/>
-    <span className={art ? 'absolute inset-x-0 bottom-0 h-10 overflow-hidden bg-brand-action/40' : 'relative my-0.5 h-4 overflow-hidden rounded-sm bg-brand-action/40'}>
-      <span className="absolute top-0.5 right-1 size-2 rounded-full bg-brand-action"/>
-      <span className="absolute -bottom-1 left-0 h-3/4 w-4/5 rotate-45 rounded-sm bg-brand-accent/60"/>
-    </span>
-    {!art && <><span className="h-0.5 bg-brand-muted/60"/><span className="h-0.5 w-2/3 bg-brand-muted/60"/></>}
-  </span>;
-}
-
 export default function LessonSettings({copy: t, value: v, defaults, onChange, error}: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -80,9 +68,6 @@ export default function LessonSettings({copy: t, value: v, defaults, onChange, e
   }, [error]);
   const [resetKey, setResetKey] = useState(0);
   const update = (patch: Partial<BookSettings>) => onChange({...v, ...patch});
-  // 自定义说明归入对应下拉项，避免同一项设置被重复计数。
-  const count = (Object.keys(defaults) as (keyof BookSettings)[]).filter(key =>
-    key === 'points' ? v.points.length : key !== 'customStyle' && key !== 'customFigures' && v[key] !== defaults[key]).length;
 
   function select(key: 'language' | 'style' | 'figures', options: Record<string, string>) {
     return <div className="grid min-w-0 gap-2">
@@ -104,14 +89,13 @@ export default function LessonSettings({copy: t, value: v, defaults, onChange, e
     <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
       className="flex w-full items-center gap-2 py-4 text-sm font-semibold">
       <SlidersHorizontal size={17}/>{t.title}
-      {count > 0 && <span className="rounded-full bg-brand-action px-2 text-xs text-brand-on-action">{count}</span>}
       <ChevronDown size={17} className={'ms-auto transition-transform ' + (open ? 'rotate-180' : '')}/>
     </button>
     <div id={id} hidden={!open}>
       <Tabs.Root value={tab} onValueChange={setTab} className="grid min-w-0 gap-5 pb-5">
-        <Tabs.List aria-label={t.title} className="grid grid-cols-3 rounded-xl border border-brand-line bg-brand-panel p-1">
+        <Tabs.List aria-label={t.title} className="flex flex-wrap gap-x-4 sm:gap-x-7">
           {tabs.map(key => <Tabs.Trigger key={key} value={key}
-            className="min-h-10 rounded-lg px-1 py-2 text-xs font-semibold text-brand-muted transition-colors hover:text-brand-accent data-[state=active]:bg-brand-action data-[state=active]:text-brand-on-action sm:px-3 sm:text-sm">
+            className="min-h-9 border-b-2 border-transparent text-xs font-normal text-brand-muted transition-colors hover:text-brand-accent data-[state=active]:border-brand-accent data-[state=active]:font-medium data-[state=active]:text-brand-accent sm:text-sm">
             {t[key]}
           </Tabs.Trigger>)}
         </Tabs.List>
@@ -150,15 +134,16 @@ export default function LessonSettings({copy: t, value: v, defaults, onChange, e
           </button>
         </Tabs.Content>
         <Tabs.Content forceMount value="appearance" className={panel}>
-          <div className={grid}>
-            {(['html', 'image_pages'] as const).map(mode => <button key={mode} type="button" aria-pressed={v.mode === mode}
-              onClick={() => update({mode})} className="relative flex items-center gap-3 rounded-xl border border-brand-line bg-brand-panel p-3 text-start aria-pressed:border-brand-accent aria-pressed:bg-brand-action/15">
-              <PageSample art={mode === 'image_pages'}/>
-              <span className="grid gap-1 pe-2 text-sm font-semibold">{t.modes[mode]}
-                <span className="text-xs font-normal text-brand-muted">{mode === 'html' ? t.standard : t.illustrated}</span>
+          <div role="radiogroup" aria-label={t.appearance} className="flex flex-col gap-x-10 gap-y-1 sm:flex-row sm:flex-wrap">
+            {(['html', 'image_pages'] as const).map(mode => <label key={mode}
+              className="flex w-fit cursor-pointer items-start gap-2 py-1 text-sm hover:text-brand-accent">
+              <input type="radio" name={id + 'mode'} value={mode} checked={v.mode === mode}
+                onChange={() => update({mode})} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand-accent"/>
+              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                {t.modes[mode]}
+                <span className="text-xs text-brand-muted">{mode === 'html' ? t.standard : t.illustrated}</span>
               </span>
-              {v.mode === mode && <Check size={14} className="absolute top-2 right-2 text-brand-accent"/>}
-            </button>)}
+            </label>)}
           </div>
           {select('figures', t.figureOptions)}
           {v.figures === 'custom' && field('customFigures', t.customFigures)}

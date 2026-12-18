@@ -1,10 +1,10 @@
 {
-  "title": "AI 定制英语教材",
-  "description": "为少儿、青少年和成人定制英语教材，按水平、学习目标和兴趣选内容。",
+  "title": "AI 定制语言教材",
+  "description": "根据你的水平、目标和兴趣定制教材。目前仅支持英语。",
   "materials": "定制教材",
   "teachers": "认识老师",
-  "eyebrow": "为你的英语目标定制",
-  "headline": "AI 定制英语教材",
+  "eyebrow": "为你的学习目标定制",
+  "headline": "AI 定制语言教材",
   "cta": "定制教材",
   "moreTutors": "查看其他老师",
   "watchTutor": "认识 {name}",
@@ -15,7 +15,7 @@
   "teacherEmpty": "暂无已上架老师。",
   "teacherUnavailable": "暂时无法加载老师。",
   "teacherRetry": "重试",
-  "tagline": "为少儿、青少年和成人定制英语教材，按水平、学习目标和兴趣选内容。",
+  "tagline": "根据你的水平、目标和兴趣定制教材。目前仅支持英语。",
   "teacherTagline": "想练日常口语、发音，还是准备面试？先看看老师们各自擅长什么。",
   "deckLabel": "教材封面示例",
   "deckDownload": "下载教材",
@@ -36,11 +36,11 @@
       "detail": "小学 · 完整句口语"
     },
     "workplace": {
-      "title": "职场英语",
+      "title": "职场沟通",
       "detail": "职场主题"
     },
     "travel": {
-      "title": "旅行英语",
+      "title": "旅行交流",
       "detail": "旅行主题"
     }
   },
@@ -75,7 +75,7 @@
       "clear": "要清空当前对话并重新开始吗？",
       "editHint": "请在输入框中说明想修改的内容。"
     },
-    "title": "定制你的英语教材",
+    "title": "定制你的教材",
     "description": "为少儿、青少年或成人选择合适的水平，告诉我们想练什么、对什么感兴趣。",
     "audienceLabel": "适用人群",
     "chooseAudience": "选择适用人群",
@@ -84,7 +84,7 @@
       "teen": "青少年",
       "adult": "成人"
     },
-    "levelLabel": "英语水平",
+    "levelLabel": "语言水平",
     "chooseLevel": "选择当前水平",
     "levels": {
       "beginner": "零基础",
@@ -138,7 +138,7 @@
         "image_pages": "整页彩图"
       },
       "standard": "文字为主，穿插配图",
-      "illustrated": "全页插画，费用较高",
+      "illustrated": "全页插画",
       "figures": "配图偏好",
       "figureOptions": {
         "auto": "按需配图",
