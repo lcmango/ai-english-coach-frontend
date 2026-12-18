@@ -192,10 +192,10 @@ export default function LessonDemo({copy, locale, trial, account}: {
             <h3 className="text-xl font-semibold wrap-anywhere">{book.job?.title || draft.topic || copy.title}</h3>
             {!book.checking && !book.error && <p className="text-sm leading-6 text-brand-muted">{summary}</p>}
             {book.job?.status === 'succeeded' && <p role="status" className="font-semibold">{t.ready}</p>}
-            <div className="grid justify-items-start"><BookStatus book={book} copy={trial.textbook}/></div>
-            <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-brand-accent">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-brand-accent">
+              <BookStatus book={book} copy={trial.textbook}/>
               {book.job?.status === 'succeeded' && <button type="button" className="hover:underline" onClick={book.reset}>{t.revise}</button>}
-              <Link href={'/' + locale + '/textbooks'} className="inline-flex items-center gap-1 hover:underline">{t.library}<ArrowRight size={15}/></Link>
+              <Link href={'/' + locale + '/textbooks'} className="ms-auto inline-flex min-h-10 items-center gap-1 hover:underline">{t.library}<ArrowRight size={15}/></Link>
             </div>
           </> : <>
             <div className="grid items-start gap-4 sm:grid-cols-2">

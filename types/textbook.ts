@@ -30,5 +30,5 @@ export type ChatHistory = Plan & {
 export type Session = ChatHistory & {user_id: string | null; status: 'collecting' | 'ready'};
 export type Job = {
   id: string; session_id: string; status: 'pending' | 'running' | 'failed' | 'succeeded';
-  pages?: number | null; mode?: RenderMode; progress: number; stage: string; title: string | null; download_url: string | null;
+  pages?: number | null; mode?: RenderMode; progress: number; stage: string; title: string | null; download_url: string | null; attachment_url?: string | null;
 };

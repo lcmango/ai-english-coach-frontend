@@ -1,6 +1,6 @@
 'use client';
 
-import {BookOpen, Download, Search, X} from 'lucide-react';
+import {BookOpen, Search, X} from 'lucide-react';
 import {brandStyles} from '@/components/layout/brandStyles';
 import Link from 'next/link';
 import LoginLink from '@/components/Account/LoginLink';
@@ -42,8 +42,6 @@ function LoadingRows({label}: {label: string}) {
 function BookRow({job, number, copy, modes, refresh}: {
   job: Job; number: number; copy: Copy; modes: Modes; refresh: () => void;
 }) {
-  const download = job.status === 'succeeded' && job.download_url && /^https:\/\//i.test(job.download_url)
-    ? job.download_url : null;
   return <li className={rowStyle}>
     <div aria-hidden="true" className={'row-span-2 grid h-16 w-12 content-between rounded-r-lg rounded-l-sm border-l-4 border-black/10 p-2 shadow-sm sm:row-span-1 sm:h-18 sm:w-14 ' + covers[(number - 1) % covers.length]}>
       <BookOpen size={17}/><span className="text-right font-serif text-sm">{String(number).padStart(2, '0')}</span>
@@ -54,11 +52,8 @@ function BookRow({job, number, copy, modes, refresh}: {
         {[job.mode && modes[job.mode], job.pages && job.pages + ' ' + copy.pages].filter(Boolean).join(' · ')}
       </p>
     </div>
-    <div className="col-start-2 min-w-0 sm:col-start-3 sm:max-w-56">
-      {download ? <a href={download} target="_blank" rel="noreferrer"
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-semibold text-brand-accent hover:bg-brand-soft sm:px-3">
-        <Download size={16} aria-hidden="true"/>{copy.download}
-      </a> : <BookStatus book={{job, busy: false, checking: false, error: undefined, refresh}} copy={copy}/>}
+    <div className="col-start-2 min-w-0 sm:col-start-3 sm:max-w-72">
+      <BookStatus book={{job, busy: false, checking: false, error: undefined, refresh}} copy={copy}/>
     </div>
   </li>;
 }

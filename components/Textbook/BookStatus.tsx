@@ -1,3 +1,4 @@
+import {Download, Eye} from 'lucide-react';
 import type {TrialMessages} from '@/i18n/messages';
 import type {useTextbook} from '@/stores/useTextbook';
 
@@ -19,9 +20,16 @@ export default function BookStatus({book, copy}: {
   if (!job) return null;
   if (job.status === 'failed') return <p role="alert">{copy.failed}</p>;
   if (job.status === 'succeeded') {
+    const action = "inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline focus-visible:underline";
     return job.download_url && /^https:\/\//i.test(job.download_url)
-      ? <a className="inline-flex min-h-11 items-center rounded-lg bg-brand-action px-4 text-sm font-semibold text-brand-on-action hover:bg-brand-action-hover"
-          href={job.download_url} target="_blank" rel="noreferrer">{copy.download}</a>
+      ? <div className="flex flex-wrap items-center gap-x-6 text-sm font-semibold text-brand-accent">
+          <a className={action}
+            href={job.download_url} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>{copy.preview}</a>
+          {/* 历史教材转存完成前只有预览地址。下载地址由 S3 返回附件响应头。 */}
+          {job.attachment_url && /^https:\/\//i.test(job.attachment_url) &&
+            <a className={action}
+              href={job.attachment_url} rel="noreferrer"><Download size={16} aria-hidden="true"/>{copy.download}</a>}
+        </div>
       : <p role="alert">{copy.error} <button type="button" className="underline" onClick={book.refresh}>{copy.refresh}</button></p>;
   }
 

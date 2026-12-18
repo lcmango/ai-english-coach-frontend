@@ -222,13 +222,15 @@ function Conversation({copy, trial, locale, owner, checking, input, onLogin, ini
           <FileText size={16}/>{t.estimate.replace('{pages}', String(estimate.pages)).replace('{minutes}', String(estimate.generation_minutes))}
         </p>}
       </div>}
-      {submitted && <div className="mt-auto grid justify-items-start gap-3">
+      {submitted && <div className="mt-auto grid gap-3">
         {book.job?.status === 'succeeded' && <p role="status" className="font-semibold">{labels.ready}</p>}
-        <BookStatus book={book} copy={trial.textbook}/>
-        {book.job && <Link href={'/' + locale + '/textbooks'}
-          className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand-accent hover:underline">
-          {labels.library}<ArrowRight aria-hidden="true" size={15}/>
-        </Link>}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <BookStatus book={book} copy={trial.textbook}/>
+          {book.job && <Link href={'/' + locale + '/textbooks'}
+            className="ms-auto inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand-accent hover:underline">
+            {labels.library}<ArrowRight aria-hidden="true" size={15}/>
+          </Link>}
+        </div>
       </div>}
       {owner && plan && planId && (!submitted || retry) && <Button data-plan-action type="button" size="lg"
         className={'mt-auto h-12 w-full rounded-xl font-semibold ' + (!expanded ? 'max-lg:hidden' : '')}
