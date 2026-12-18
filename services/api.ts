@@ -98,12 +98,12 @@ class ApiClient {
   }
 
   /** 发起带 JSON 参数的流式请求，例如提交一条对话消息并接收增量回复。 */
-  async streamPost(endpoint: string, data: unknown, options?: ApiRequestOptions): Promise<ReadableStream<Uint8Array>> {
+  async streamPost(endpoint: string, data: unknown, options?: ApiRequestOptions): Promise<NonNullable<Response['body']>> {
     return this.requestStream(endpoint, this.jsonRequest('POST', data), options);
   }
 
   /** 订阅已有任务的事件流，例如按任务 ID 订阅生成进度。 */
-  async streamGet(endpoint: string, options?: ApiRequestOptions): Promise<ReadableStream<Uint8Array>> {
+  async streamGet(endpoint: string, options?: ApiRequestOptions): Promise<NonNullable<Response['body']>> {
     return this.requestStream(endpoint, {method: 'GET'}, options);
   }
 
@@ -112,7 +112,7 @@ class ApiClient {
     endpoint: string,
     init: RequestInit,
     options?: ApiRequestOptions,
-  ): Promise<ReadableStream<Uint8Array>> {
+  ): Promise<NonNullable<Response['body']>> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'text/event-stream');
     const response = await this.request(endpoint, {...init, headers}, options);

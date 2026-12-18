@@ -14,7 +14,6 @@ const config: NextConfig = {
     const backendOrigin = process.env.NEXT_PUBLIC_BACKEND_URL;
     if (!backendOrigin) throw new Error('请在 .env 或 .env.local 中配置 NEXT_PUBLIC_BACKEND_URL');
     const {origin} = new URL(backendOrigin);
-    // 只代理版本化 API，保留前端自己的 /api/textbook 等路由。
     // Swagger 会从同源根路径加载 OpenAPI 定义，OAuth 回调位于 /docs 下。
     return [API_BASE + '/:path*', '/docs/:path*', '/openapi.json', '/health'].map(source => ({
       source,

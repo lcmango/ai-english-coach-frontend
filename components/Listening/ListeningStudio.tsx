@@ -28,7 +28,7 @@ function Workspace({locale, copy, storageKey}: Props & {storageKey: string}) {
   const [storageError, setStorageError] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
-  // 上游没有列表接口。只缓存签名凭据、创建时间和标题，不持久化原文、音频链接及答案。
+  // 只缓存本站任务编号（兼容旧签名凭据）、创建时间和标题，不持久化原文、音频链接及答案。
   useEffect(() => {
     try {
       const saved: Entry[] = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
